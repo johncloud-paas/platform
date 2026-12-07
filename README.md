@@ -80,6 +80,22 @@ systemctl --user enable docker
 systemctl --user start docker
 ```
 
+**Configure the user Docker service**
+
+Edit the user Docker service (`~/.config/systemd/user/docker.service`) and add the following two environment variables under its `[Service]` section:
+
+```ini
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns
+Environment=DOCKER_MIN_API_VERSION=1.24
+```
+
+`DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns` selects the `slirp4netns` port driver so published ports preserve the real client source IP (needed for Fail2ban and GeoIP), and `DOCKER_MIN_API_VERSION=1.24` lowers the minimum accepted Docker API version for older clients. Then reload and restart the service:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user restart docker
+```
+
 Then verify that rootless mode is working:
 
 ```bash
