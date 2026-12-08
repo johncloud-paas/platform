@@ -1,0 +1,50 @@
+services:
+  app:
+    image: ghcr.io/openbao/openbao:2.7.3
+    restart: unless-stopped
+    user: "0:0"
+    # The entrypoint already appends -config=/openbao/config; passing the file again loads it twice.
+    command: server
+    environment:
+      # Under rootless Docker, container root maps to the unprivileged host user that owns
+      # $JOHNCLOUD_ROOT. Dropping to the image's `openbao` user (uid 100 -> a subuid) would lose
+      # write access to data/.
+      BAO_SKIP_DROP_ROOT: "true"
+      SKIP_CHOWN: "true"
+      BAO_ADDR: http://127.0.0.1:8200
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/${COMPOSE_PROJECT_NAME:?Missing COMPOSE_PROJECT_NAME}/config/config.hcl:/openbao/config/config.hcl:ro
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/${COMPOSE_PROJECT_NAME:?Missing COMPOSE_PROJECT_NAME}/data:/openbao/data
+    labels:
+      - pangolin.public-resources.openbao.name=openbao
+      - pangolin.public-resources.openbao.full-domain=$HOST
+      - pangolin.public-resources.openbao.protocol=http
+      - pangolin.public-resources.openbao.ssl=true
+      - pangolin.public-resources.openbao.targets[0].method=http
+      - pangolin.public-resources.openbao.targets[0].port=8200 
+      
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.enabled=true
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.hostname=openbao-openbao-1
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.port=3000
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.path=/api/healthcheck
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.method=GET
+      # - pangolin.public-resources.openbao.targets[0].healthcheck.status=200
+
+      # # Maintenance page in automatic mode
+      # - pangolin.public-resources.openbao.maintenance.enabled=true
+      # - pangolin.public-resources.openbao.maintenance.type=automatic
+      # - pangolin.public-resources.openbao.maintenance.title=Maintenance in progress
+      # - pangolin.public-resources.openbao.maintenance.message=The service is temporarily unavailable.
+      - "homepage.group=Platform"
+      - "homepage.name=OpenBao"
+      - "homepage.icon=openbao.svg"
+      - "homepage.href=https://${HOST:?Missing HOST}"
+      - "homepage.description=OpenBao service"
+
+networks:
+  default:
+    external: true
+    name: $TRAEFIK_NETWORK
+    
