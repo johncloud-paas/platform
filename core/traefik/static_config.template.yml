@@ -16,6 +16,9 @@ experimental:
     badger:
       moduleName: "github.com/fosrl/badger"
       version: "v1.7.0"
+    coraza:
+      moduleName: "github.com/jcchavezs/coraza-http-wasm-traefik"
+      version: "v0.3.0"
 
 log:
   level: "INFO"
@@ -50,6 +53,8 @@ entryPoints:
       respondingTimeouts:
         readTimeout: "30m"
     http:
+      middlewares:
+        - coraza@file
       tls:
         certResolver: "letsencrypt"
       encodedCharacters:

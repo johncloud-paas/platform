@@ -1,0 +1,265 @@
+# Vector pipeline (COTS): Traefik logs → one normalized event per request → VictoriaLogs.
+#
+# Adapted from thyrea-engine/deploy/vector/vector.yaml for the JohnCloud core stack.
+# Three deltas from the upstream thyrea demo config (everything else is verbatim):
+#
+#   1. Split sources. In thyrea's demo Traefik writes BOTH its application log (where
+#      Coraza CRS matches surface, level error) and its JSON access log to stdout, so a
+#      single `docker_logs` source carried both streams. JohnCloud's Traefik instead
+#      writes the access log to a FILE (`accessLog.filePath: /var/log/traefik/access.log`,
+#      also read by Fail2ban + the monitoring stack), while the Coraza match lines still
+#      go to the container's stdout. So here the Coraza stream comes from `docker_logs`
+#      (container `core-traefik-1`) and the access stream from a `file` source on the
+#      shared access log.
+#   2. Container name `core-traefik-1` (compose project `core`, service `traefik`).
+#   3. App traffic rides the `websecure` entrypoint in JohnCloud (`:443`), not `web`
+#      (`:80`, which only does the ACME challenge + HTTP→HTTPS redirect). The access
+#      filter matches `websecure` accordingly.
+#
+# Two Traefik log streams are correlated into a single AuditEvent per request:
+#
+#   1. Coraza CRS-match lines (level error) — the WAF verdict. One ModSecurity-style
+#      alert line PER MATCHED RULE for a flagged transaction, carrying the matched
+#      rules + anomaly score, but NOT method/status/bytes.
+#
+#   2. Traefik access logs (level info, JSON) — ONE line per completed request,
+#      carrying method, full path+query, status, bytes, duration, host and backend.
+#      This is the source of truth for ALL traffic, including benign requests that
+#      Coraza never flags (so they appear in the UI as `allow`).
+#
+# The two streams share no request id, so they are joined on the composite key
+# `client-ip | full-request-uri`, byte-identical in both (access `RequestPath` ==
+# Coraza `uri`). A flagged request becomes a single `detected` row (or `block` when
+# the WAF is enforcing — see the `shape` transform) carrying access metadata +
+# Coraza rules/score; an unflagged request becomes a single `allow` row. Caveat: two
+# IDENTICAL requests from the same client within the join window collapse into one row.
+#
+# Requires Traefik `log.format: json` and access-log User-Agent capture (core static config).
+sources:
+  traefik_app:
+    type: docker_logs
+    include_containers:
+      - core-traefik-1
+  traefik_access:
+    type: file
+    include:
+      - /var/log/traefik/access.log
+
+enrichment_tables:
+  geoip:
+    type: geoip
+    # GeoLite2-City gives country + lat/lon; a Country-only DB also works (lat/lon
+    # then stay 0). Maintained by core's geoipupdate service (shared mmdb).
+    path: /geoip/GeoLite2-City.mmdb
+    locale: en
+
+transforms:
+  # --- Stream 1: Coraza CRS-match lines → per-rule partials ---------------------
+  parse_coraza:
+    type: remap
+    inputs: [traefik_app]
+    drop_on_abort: true
+    source: |
+      j, err = parse_json(.message)
+      if err != null { abort }
+      msg = string(j.message) ?? ""
+      if !contains(msg, "Coraza:") { abort }
+
+      idc = parse_regex(msg, r'\[id "(?P<v>\d+)"\]') ?? {}
+      id = string(idc.v) ?? ""
+      if id == "" { abort }
+
+      uidc = parse_regex(msg, r'\[unique_id "(?P<v>[^"]*)"\]') ?? {}
+      uric = parse_regex(msg, r'\[uri "(?P<v>[^"]*)"\]') ?? {}
+      msgc = parse_regex(msg, r'\[msg "(?P<v>[^"]*)"\]') ?? {}
+      sevc = parse_regex(msg, r'\[severity "(?P<v>[^"]*)"\]') ?? {}
+
+      tags = []
+      tagcaps = parse_regex_all(msg, r'\[tag "(?P<v>[^"]*)"\]') ?? []
+      for_each(tagcaps) -> |_i, c| {
+        tags = push(tags, string(c.v) ?? "")
+      }
+
+      score = 0
+      if id == "949110" {
+        sc = parse_regex(msg, r'Total Score: (?P<v>\d+)') ?? {}
+        score = to_int(string(sc.v) ?? "0") ?? 0
+      }
+
+      client = string(j.client) ?? ""
+      if client == "" {
+        cc = parse_regex(msg, r'\[client "(?P<v>[^"]*)"\]') ?? {}
+        client = string(cc.v) ?? ""
+      }
+      uri = string(uric.v) ?? ""
+
+      del(.message)
+      .unique_id = string(uidc.v) ?? ""
+      .corr = client + "|" + uri
+      .source = client
+      .c_uri = uri
+      .c_time = string(j.time) ?? ""
+      .rulestr = encode_json({"id": id, "message": string(msgc.v) ?? "", "severity": string(sevc.v) ?? "", "tags": tags})
+      .tagsflat = tags
+      .score = score
+
+  # Group every per-rule line of a transaction back into one Coraza verdict.
+  assemble_coraza:
+    type: reduce
+    inputs: [parse_coraza]
+    group_by: ["unique_id"]
+    expire_after_ms: 3000
+    merge_strategies:
+      rulestr: array
+      tagsflat: flat_unique
+      score: max
+
+  # Flatten the per-rule array into a single rulesJson string + namespaced fields,
+  # ready to merge with the access-log stream on `corr`.
+  shape_coraza:
+    type: remap
+    inputs: [assemble_coraza]
+    source: |
+      rparts = array(.rulestr) ?? []
+      rulesjson = "[" + (join(rparts, ",") ?? "") + "]"
+      tags = array(.tagsflat) ?? []
+      . = {
+        "corr": string(.corr) ?? "",
+        "source": string(.source) ?? "",
+        "c_uri": string(.c_uri) ?? "",
+        "c_time": string(.c_time) ?? "",
+        "c_rulesjson": rulesjson,
+        "c_tags": tags,
+        "score": to_int(.score) ?? 0,
+      }
+
+  # --- Stream 2: Traefik access logs (app traffic only) → request metadata ------
+  parse_access:
+    type: remap
+    inputs: [traefik_access]
+    drop_on_abort: true
+    source: |
+      j, err = parse_json(.message)
+      if err != null { abort }
+      method = string(j.RequestMethod) ?? ""
+      if method == "" { abort }                    # not an access-log line
+      if (string(j.entryPointName) ?? "") != "websecure" { abort }  # app traffic only
+
+      client = string(j.ClientHost) ?? ""
+      rpath = string(j.RequestPath) ?? ""
+
+      del(.message)
+      . = {
+        "corr": client + "|" + rpath,
+        "source": client,
+        "a_method": method,
+        "a_path": rpath,
+        "a_status": to_int(j.DownstreamStatus) ?? 0,
+        "a_bytes": to_int(j.DownstreamContentSize) ?? 0,
+        "a_durns": to_int(j.Duration) ?? 0,
+        "a_host": string(j.RequestHost) ?? "",
+        "a_port": string(j.RequestPort) ?? "",
+        "a_backend": string(j.ServiceName) ?? "",
+        "a_proto": downcase(string(j.RequestScheme) ?? ""),
+        "a_ua": string(j."request_User-Agent") ?? "",
+        "a_time": string(j.StartUTC) ?? "",
+        "score": 0,
+      }
+
+  # --- Correlate the two streams: one event per request, keyed on client|uri ----
+  # The access line (benign or flagged) and any Coraza verdict for the same request
+  # merge into one record. score=max promotes a flagged request to a non-zero score;
+  # all other fields are source-exclusive (a_* vs c_*) so they simply coexist.
+  merge:
+    type: reduce
+    inputs: [shape_coraza, parse_access]
+    group_by: ["corr"]
+    expire_after_ms: 4000
+    merge_strategies:
+      score: max
+
+  # --- Final shape: build the AuditEvent contract record ------------------------
+  shape:
+    type: remap
+    inputs: [merge]
+    source: |
+      sc = to_int(.score) ?? 0
+      # Mode-aware verdict. A CRS match (score > 0) is `detected` — the WAF saw it
+      # but, in DetectionOnly, let it through — and is only promoted to `block`
+      # when Coraza is actually enforcing (SecRuleEngine On). THYREA_WAF_MODE is
+      # env-interpolated by Vector at config load; the core stack's SecRuleEngine
+      # is the real enforcement switch — keep the two in sync.
+      mode = "${THYREA_WAF_MODE:-DetectionOnly}"
+      decision = "allow"
+      if sc > 0 {
+        decision = "detected"
+        if mode == "On" { decision = "block" }
+      }
+
+      pth = string(.a_path) ?? ""
+      if pth == "" { pth = string(.c_uri) ?? "" }
+
+      tval = string(.a_time) ?? ""
+      if tval == "" { tval = string(.c_time) ?? "" }
+      if tval == "" { tval = format_timestamp!(now(), "%+") }
+
+      proto = string(.a_proto) ?? ""
+      if proto == "" { proto = "http" }
+
+      rulesjson = string(.c_rulesjson) ?? ""
+      if rulesjson == "" { rulesjson = "[]" }
+      tags = array(.c_tags) ?? []
+
+      src = string(.source) ?? ""
+      country = ""
+      countryName = ""
+      lat = 0.0
+      lon = 0.0
+      rec, rerr = get_enrichment_table_record("geoip", {"ip": src})
+      if rerr == null {
+        country = string(rec.country_code) ?? ""
+        countryName = string(rec.country_name) ?? ""
+        lat = to_float(rec.latitude) ?? 0.0
+        lon = to_float(rec.longitude) ?? 0.0
+      }
+
+      durns = to_int(.a_durns) ?? 0
+
+      . = {
+        "job": "thyrea-waf",
+        "time": tval,
+        "source": src,
+        "country": country,
+        "countryName": countryName,
+        "lat": lat,
+        "lon": lon,
+        "destination": string(.a_host) ?? "",
+        "port": string(.a_port) ?? "",
+        "backend": string(.a_backend) ?? "",
+        "method": string(.a_method) ?? "",
+        "path": pth,
+        "_msg": pth,
+        "status": to_int(.a_status) ?? 0,
+        "bytes": to_int(.a_bytes) ?? 0,
+        "durationMs": to_int(durns / 1000000),
+        "protocol": proto,
+        "userAgent": string(.a_ua) ?? "",
+        "decision": decision,
+        "score": sc,
+        "rulesJson": rulesjson,
+        "tags": join(tags, " ") ?? "",
+      }
+
+sinks:
+  victorialogs:
+    type: http
+    inputs: [shape]
+    uri: "http://victorialogs:9428/insert/jsonline?_stream_fields=job,decision,country&_time_field=time"
+    method: post
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    request:
+      headers:
+        Content-Type: application/stream+json

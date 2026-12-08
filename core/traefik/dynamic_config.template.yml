@@ -7,7 +7,25 @@ http:
     redirect-to-https:
       redirectScheme:
         scheme: https
-        
+    coraza:
+      plugin:
+        coraza:
+          directives:
+            - Include @coraza.conf-recommended
+            - Include @crs-setup.conf.example
+            # Allow the full set of REST verbs. CRS rule 911100 only permits the
+            # methods in tx.allowed_methods (default: GET HEAD POST OPTIONS), so
+            # PUT/PATCH/DELETE used by the Pangolin API (e.g. PUT /api/v1/auth/...)
+            # score +5 critical and trip the 949110 anomaly block once enforcement
+            # is on. This SecAction runs after crs-setup's (commented) 900200 and
+            # before the CRS rules, overriding the allowlist. envsubst leaves it
+            # untouched (no $VAR tokens).
+            - SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:'tx.allowed_methods=GET HEAD POST OPTIONS PUT PATCH DELETE'"
+            - Include @owasp_crs/*.conf
+            - SecRequestBodyAccess On
+            - SecResponseBodyAccess Off
+            - SecRuleEngine DetectionOnly
+
   routers:
     # HTTP to HTTPS redirect router
     main-app-router-redirect:
