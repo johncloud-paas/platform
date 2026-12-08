@@ -25,4 +25,4 @@ email:
   smtp_host: $EMAIL_HOST
   smtp_port: $EMAIL_PORT
   smtp_user: $EMAIL_USERNAME
-  smtp_secure: true
+  smtp_secure: $EMAIL_SECURE

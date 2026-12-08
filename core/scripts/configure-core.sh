@@ -31,6 +31,10 @@ echo "All databases provisioned successfully."
 : "${HOST:?Missing HOST}"
 : "${EMAIL_HOST:?Missing EMAIL_HOST}"
 : "${EMAIL_PORT:?Missing EMAIL_PORT}"
+# smtp_secure selects implicit TLS (true, port 465) vs STARTTLS/plaintext
+# (false, port 587). Mismatching it with the port makes nodemailer's handshake
+# fail and Pangolin's mail-sending endpoints (e.g. set-server-admin) 500.
+export EMAIL_SECURE="${EMAIL_SECURE:-true}"
 : "${EMAIL_USERNAME:?Missing EMAIL_USERNAME}"
 : "${EMAIL_LETS_ENCRYPT:?Missing EMAIL_LETS_ENCRYPT}"
 

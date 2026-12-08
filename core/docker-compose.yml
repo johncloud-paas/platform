@@ -41,6 +41,7 @@ services:
       HOST: ${HOST:?Missing HOST}
       EMAIL_HOST: ${EMAIL_HOST:?Missing EMAIL_HOST}
       EMAIL_PORT: ${EMAIL_PORT:?Missing EMAIL_PORT}
+      EMAIL_SECURE: ${EMAIL_SECURE:-true}
       EMAIL_USERNAME: ${EMAIL_USERNAME:?Missing EMAIL_USERNAME}
       EMAIL_LETS_ENCRYPT: ${EMAIL_LETS_ENCRYPT:?Missing EMAIL_LETS_ENCRYPT}
     volumes:
@@ -54,7 +55,7 @@ services:
         condition: service_healthy
 
   pangolin:
-    image: docker.io/fosrl/pangolin:ee-postgresql-1.27.2
+    image: docker.io/fosrl/pangolin:ee-postgresql-1.28.0
     restart: unless-stopped
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/pangolin:/app/config
@@ -120,7 +121,7 @@ services:
       # - pangolin.client-resources.traefik-dashboard.auth.sso-roles[0]=Member
 
   newt:
-    image: fosrl/newt:1.21
+    image: fosrl/newt:1.22
     restart: unless-stopped
     depends_on:
       pangolin:
