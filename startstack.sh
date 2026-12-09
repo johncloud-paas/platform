@@ -92,7 +92,7 @@ log "Entering stack directory $SERVICE_DIR"
 
   if [ -f "$SERVICE_DIR/setup_after_up.sh" ]; then
     log "Running setup_after_up.sh $STACK_DIR_ARG" &&
-    bash "$SERVICE_DIR/setup_after_up.sh $STACK_DIR_ARG"
+    bash "$SERVICE_DIR/setup_after_up.sh" "$STACK_DIR_ARG"
   fi &&
 
   log "Tailing logs${SERVICE:+ for $SERVICE} (Ctrl-C to detach)" &&
