@@ -85,7 +85,6 @@ services:
   # https://grafana.com/docs/grafana-cloud/connect-externally-hosted/private-data-source-connect/
   pdc:
     image: grafana/pdc-agent:latest
-    container_name: pdc
     restart: unless-stopped
     command:
       - "-token"
