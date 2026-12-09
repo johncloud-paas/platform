@@ -99,7 +99,7 @@ transforms:
         "lon": lon,
         "asn": asn,
         "asOrg": asOrg,
-        "_msg": scenario + " " + ip,
+        "_msg": scenario + " " + ip
       }
 
 sinks:
