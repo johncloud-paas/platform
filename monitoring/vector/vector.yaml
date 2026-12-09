@@ -47,11 +47,11 @@ transforms:
       # First decision carries the remediation type + duration.
       decs = array(.decisions) ?? []
       decision = "ban"
-      duration = ""
+      banDuration = ""
       if length(decs) > 0 {
         d0 = object(decs[0]) ?? {}
         decision = string(d0.type) ?? "ban"
-        duration = string(d0.duration) ?? ""
+        banDuration = string(d0.duration) ?? ""
       }
 
       tval = string(.start_at) ?? ""
@@ -90,7 +90,7 @@ transforms:
         "scope": string(src.scope) ?? "Ip",
         "scenario": scenario,
         "decision": decision,
-        "duration": duration,
+        "duration": banDuration,
         "eventsCount": to_int(.events_count) ?? 0,
         "country": country,
         "countryName": countryName,
