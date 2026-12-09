@@ -16,9 +16,12 @@ experimental:
     badger:
       moduleName: "github.com/fosrl/badger"
       version: "v1.7.0"
-    # coraza:
-    #   moduleName: "github.com/jcchavezs/coraza-http-wasm-traefik"
-    #   version: "v0.3.0"
+    # CrowdSec remediation (bouncer) + AppSec/WAF forwarder. Instantiated as the
+    # `crowdsec` middleware in dynamic_config.template.yml and attached globally on
+    # the websecure entrypoint below.
+    bouncer:
+      moduleName: "github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin"
+      version: "v1.8.3"
 
 log:
   level: "INFO"
@@ -53,8 +56,13 @@ entryPoints:
       respondingTimeouts:
         readTimeout: "30m"
     http:
-      # middlewares:
-      #   - coraza@file
+      # Global CrowdSec bouncer: runs on every HTTPS request, ahead of Pangolin's
+      # per-resource badger/Authentik access control, so banned IPs are dropped and
+      # requests are WAF-screened before auth. Attaching it at the entrypoint covers
+      # both Pangolin-pushed (HTTP provider) and file-provider routers. The ACME
+      # HTTP-01 challenge rides the `web` entrypoint and is unaffected.
+      middlewares:
+        - crowdsec@file
       tls:
         certResolver: "letsencrypt"
       encodedCharacters:

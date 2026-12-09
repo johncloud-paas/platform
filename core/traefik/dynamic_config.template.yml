@@ -4,31 +4,44 @@ http:
       plugin:
         badger:
           disableForwardAuth: true
+          
     redirect-to-https:
       redirectScheme:
         scheme: https
-    # coraza:
-    #   plugin:
-    #     coraza:
-    #       directives:
-    #         - Include @coraza.conf-recommended
-    #         - Include @crs-setup.conf.example
-    #         # Broaden the allowed HTTP verbs so the Pangolin API's PUT/PATCH/DELETE
-    #         # (e.g. PUT /api/v1/auth/set-server-admin) don't trip CRS method
-    #         # enforcement (911100 -> 949110). Harmless even in DetectionOnly.
-    #         - SecAction "id:900200,phase:1,nolog,pass,t:none,setvar:'tx.allowed_methods=GET QUERY HEAD POST PUT DELETE CONNECT OPTIONS TRACE PATCH'"
-    #         - Include @owasp_crs/*.conf
-    #         # Request-body access MUST stay Off: the coraza-http-wasm-traefik plugin
-    #         # (v0.3.0) returns HTTP 500 on any request that carries a body when it
-    #         # tries to buffer it for inspection. This broke initial setup, whose
-    #         # admin-creation call is a PUT with a JSON {email,password} body — the
-    #         # 500 surfaced in Traefik's access log with OriginStatus=0 (request
-    #         # never reached Pangolin, so Pangolin logged nothing). Leaving this On
-    #         # makes every POST/PUT with a body 500. Trade-off: no body inspection
-    #         # (SQLi/XSS in bodies); URI/header/method/protocol rules still apply.
-    #         - SecRequestBodyAccess Off
-    #         - SecResponseBodyAccess Off
-    #         - SecRuleEngine DetectionOnly
+
+    # CrowdSec bouncer (remediation) + AppSec/WAF. Attached globally on the
+    # websecure entrypoint (static_config). On each request it checks the client IP
+    # against CrowdSec's LAPI decisions (crowdsec:8080) and, when AppSec is enabled,
+    # forwards the request to the WAF listener (crowdsec:7422) for in-band
+    # inspection. crowdsecLapiKey is envsubst-rendered from CROWDSEC_BOUNCER_KEY
+    # (same pre-shared key the engine auto-registers via BOUNCER_KEY_traefik), so
+    # the secret lives only in the gitignored rendered dynamic_config.yml.
+    crowdsec:
+      plugin:
+        bouncer:
+          enabled: true
+          # `live` queries the LAPI per request (simple, low-latency for one node).
+          crowdsecMode: live
+          crowdsecLapiScheme: http
+          crowdsecLapiHost: crowdsec:8080
+          crowdsecLapiKey: ${CROWDSEC_BOUNCER_KEY}
+          # AppSec/WAF — the replacement for OWASP Coraza/CRS.
+          crowdsecAppsecEnabled: true
+          crowdsecAppsecHost: crowdsec:7422
+          # Block on a genuine WAF match (FailureBlock), but FAIL OPEN when the
+          # AppSec listener is unreachable: this middleware is global on websecure,
+          # so blocking-on-unreachable would take the whole ingress (incl. the
+          # Pangolin dashboard) down whenever the crowdsec container restarts — an
+          # unacceptable single-node lockout. Mirrors the bouncer's fail-open on a
+          # LAPI outage.
+          crowdsecAppsecFailureBlock: true
+          crowdsecAppsecUnreachableBlock: false
+          # Trust the shared traefik-proxy bridge subnet so the bouncer bans/returns
+          # the real client IP from X-Forwarded-For, not the gateway address.
+          forwardedHeadersTrustedIPs:
+            - 192.168.203.0/24
+          clientTrustedIPs:
+            - 192.168.203.0/24
 
   routers:
     # HTTP to HTTPS redirect router

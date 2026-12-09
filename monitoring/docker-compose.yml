@@ -35,12 +35,13 @@ services:
       - "homepage.href=${NETDATA_DASHBOARD_URL:?Missing NETDATA_DASHBOARD_URL}"
       - "homepage.description=Netdata monitoring"
 
-  # --- WAF observability (Thyrea) ------------------------------------------------
-  # The WAF itself (OWASP Coraza + CRS v4) runs as a Traefik WASM plugin configured in
-  # the `core` stack. These three services are the read-only monitoring plane: Vector
-  # tails Traefik's logs, normalizes each request into one AuditEvent and writes it to
-  # VictoriaLogs; the engine serves a web UI that queries VictoriaLogs. Unlike netdata
-  # (host-networked), they join the shared traefik-proxy network.
+  # --- Security event monitoring (CrowdSec → VictoriaLogs) -----------------------
+  # Detection + remediation (the WAF/bouncer) run as the CrowdSec engine in the `core`
+  # stack. These two services are the self-hosted monitoring plane: on each ban
+  # CrowdSec POSTs the alert to Vector (vector:9010), which geo-enriches the offending
+  # IP from the shared GeoLite2 DBs and writes one event to VictoriaLogs. VictoriaLogs'
+  # built-in UI (vmui) is the query/browse surface, published through Pangolin SSO.
+  # Unlike netdata (host-networked), they join the shared traefik-proxy network.
 
   victorialogs:
     image: victoriametrics/victoria-logs:v1.0.0-victorialogs
@@ -50,52 +51,33 @@ services:
       - "--httpListenAddr=:9428"
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/victorialogs:/vlogs
+    labels:
+      - pangolin.public-resources.vlogs.name=vlogs
+      - pangolin.public-resources.vlogs.full-domain=vlogs.${HOST:?Missing HOST}
+      - pangolin.public-resources.vlogs.protocol=http
+      - pangolin.public-resources.vlogs.ssl=true
+      - pangolin.public-resources.vlogs.targets[0].method=http
+      - pangolin.public-resources.vlogs.targets[0].port=9428
+      - pangolin.public-resources.vlogs.auth.sso-enabled=true
+      - pangolin.public-resources.vlogs.auth.sso-roles[0]=Member
+
+      - "homepage.group=Platform"
+      - "homepage.name=VictoriaLogs"
+      - "homepage.icon=mdi-map-marker-radius"
+      - "homepage.href=https://vlogs.${HOST:?Missing HOST}/select/vmui/"
+      - "homepage.description=Security events (CrowdSec, geolocalised)"
 
   vector:
     image: timberio/vector:0.40.0-alpine
     restart: unless-stopped
     depends_on:
       - victorialogs
-    environment:
-      # The WAF enforcement mode, read by vector.yaml's `shape` transform to
-      # distinguish `detected` (CRS match while Coraza is in DetectionOnly, i.e.
-      # logged but not blocked) from `block` (match while Coraza enforces). This
-      # is the SAME mode shown in the Thyrea UI; keep it in sync with the core
-      # stack's `SecRuleEngine` directive (core/traefik/dynamic_config.template.yml).
-      THYREA_WAF_MODE: ${THYREA_WAF_MODE:?Missing THYREA_WAF_MODE}
     volumes:
       - ./vector/vector.yaml:/etc/vector/vector.yaml:ro
-      # Coraza match lines come from the Traefik container's stdout (docker_logs);
-      # the JSON access log comes from the shared file core's Traefik writes.
-      - ${XDG_RUNTIME_DIR:?Missing XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock:ro
-      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/logs:/var/log/traefik:ro
+      # Shared MaxMind DBs (maintained by core's geoipupdate) for geo-enriching
+      # the IP of each CrowdSec ban (city DB → country/lat-lon, asn DB → network).
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/GeoLite2:/geoip:ro
     command: ["--config", "/etc/vector/vector.yaml"]
-
-  thyrea:
-    image: ghcr.io/thyrea/thyrea-engine:latest
-    restart: unless-stopped
-    depends_on:
-      - victorialogs
-    environment:
-      THYREA_ENGINE_ADDR: ":9090"
-      THYREA_VICTORIALOGS_URL: "http://victorialogs:9428"
-      THYREA_WAF_MODE: ${THYREA_WAF_MODE:?Missing THYREA_WAF_MODE}
-    labels:
-      - pangolin.public-resources.thyrea.name=thyrea
-      - pangolin.public-resources.thyrea.full-domain=thyrea.${HOST:?Missing HOST}
-      - pangolin.public-resources.thyrea.protocol=http
-      - pangolin.public-resources.thyrea.ssl=true
-      - pangolin.public-resources.thyrea.targets[0].method=http
-      - pangolin.public-resources.thyrea.targets[0].port=9090
-      - pangolin.public-resources.thyrea.auth.sso-enabled=true
-      - pangolin.public-resources.thyrea.auth.sso-roles[0]=Member
-
-      - "homepage.group=Platform"
-      - "homepage.name=Thyrea"
-      - "homepage.icon=mdi-shield-search"
-      - "homepage.href=https://thyrea.${HOST:?Missing HOST}"
-      - "homepage.description=WAF observability (Coraza / OWASP CRS)"
 
 networks:
   default:

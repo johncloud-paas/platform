@@ -1,0 +1,28 @@
+# CrowdSec HTTP notification → monitoring stack Vector.
+# Mounted at /etc/crowdsec/notifications/http.yaml, referenced by name
+# (`http_to_vector`) from profiles.yaml.
+#
+# On each ban the plugin POSTs the raw alert list as JSON to Vector's http_server
+# source (monitoring stack, reached as vector:9010 over the shared traefik-proxy
+# network). We send the full models.Alert payload with the default `toJson` helper
+# (robust — no hand-written field template to drift); Vector picks out source.ip,
+# scenario and the decision, then geo-enriches the IP from the shared GeoLite2 DBs
+# and writes one event to VictoriaLogs. Keep the URL in sync with the vector
+# http_server `address` in monitoring/vector/vector.yaml.
+type: http
+name: http_to_vector
+log_level: info
+
+# Group a burst of alerts into one POST (0 = send immediately per alert batch).
+group_wait: 5s
+group_threshold: 10
+max_retry: 2
+timeout: 10s
+
+format: |
+  {{ .|toJson }}
+
+url: http://vector:9010
+method: POST
+headers:
+  Content-Type: application/json

@@ -1,0 +1,30 @@
+# CrowdSec decision profiles — mounted at /etc/crowdsec/profiles.yaml.
+#
+# Overrides the stock profile only to attach the `http_to_vector` notification
+# (see notifications/http.yaml) so every IP ban is POSTed to the monitoring
+# stack's Vector, which geo-enriches it and ships it to VictoriaLogs. The
+# remediation itself (the actual blocking) is enforced by the Traefik bouncer
+# plugin, which pulls these decisions from the LAPI — the profile just decides
+# the ban and fans out the notification.
+name: default_ip_remediation
+#debug: true
+filters:
+  - Alert.Remediation == true && Alert.GetScope() == "Ip"
+decisions:
+  - type: ban
+    duration: 4h
+notifications:
+  - http_to_vector
+on_success: break
+
+---
+
+name: default_range_remediation
+filters:
+  - Alert.Remediation == true && Alert.GetScope() == "Range"
+decisions:
+  - type: ban
+    duration: 4h
+notifications:
+  - http_to_vector
+on_success: break

@@ -44,6 +44,9 @@ services:
       EMAIL_SECURE: ${EMAIL_SECURE:-true}
       EMAIL_USERNAME: ${EMAIL_USERNAME:?Missing EMAIL_USERNAME}
       EMAIL_LETS_ENCRYPT: ${EMAIL_LETS_ENCRYPT:?Missing EMAIL_LETS_ENCRYPT}
+      # Rendered into the crowdsec bouncer middleware in dynamic_config.template.yml
+      # (envsubst). Must match the crowdsec service's BOUNCER_KEY_traefik.
+      CROWDSEC_BOUNCER_KEY: ${CROWDSEC_BOUNCER_KEY:?Missing CROWDSEC_BOUNCER_KEY}
     volumes:
       - ./scripts:/scripts:ro
       - ./pangolin:/pangolin_src:ro
@@ -147,6 +150,35 @@ services:
     volumes:
       - '${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/GeoLite2:/usr/share/GeoIP'
 
+  # CrowdSec engine: detection (parses the Traefik access log), decisions (LAPI),
+  # and the in-band AppSec/WAF listener (:7422) that replaced OWASP Coraza/CRS.
+  # The Traefik `bouncer` plugin middleware enforces its decisions and forwards
+  # requests to AppSec. Reached by service name over the shared network: LAPI
+  # crowdsec:8080, AppSec crowdsec:7422. Rootless-friendly — no CAP_NET_RAW, no
+  # host nftables (unlike the removed Suricata packet IDS / Fail2ban).
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    restart: unless-stopped
+    environment:
+      - "TZ=${TZ:?Missing TZ}"
+      - GID=1000
+      # Detection + WAF collections. The appsec-* collections provide the
+      # crowdsecurity/appsec-default config referenced by acquis.yaml.
+      - "COLLECTIONS=crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
+      # Auto-register the Traefik bouncer with a pre-shared key on boot, so the
+      # plugin middleware and the engine agree with no manual `cscli bouncers add`.
+      # Must equal the CROWDSEC_BOUNCER_KEY rendered into the bouncer middleware.
+      - "BOUNCER_KEY_traefik=${CROWDSEC_BOUNCER_KEY:?Missing CROWDSEC_BOUNCER_KEY}"
+    volumes:
+      # Persist the LAPI DB (decisions, bouncer registrations) + hub index.
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec/data:/var/lib/crowdsec/data
+      # The Traefik JSON access log — the only log-based detection source (read-only).
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/logs:/var/log/traefik:ro
+      # Committed config overlaid on the image defaults.
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/johncloud.yaml:ro
+      - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+      - ./crowdsec/notifications/http.yaml:/etc/crowdsec/notifications/http.yaml:ro
+
   traefik:
     image: traefik:latest
     depends_on:
@@ -165,7 +197,7 @@ services:
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/logs:/var/log/traefik
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/letsencrypt:/letsencrypt
-      # Coraza WASM plugin download/cache. /tmp must be writable (Coraza requirement).
+      # Traefik plugin download/cache (the crowdsec-bouncer Yaegi plugin).
       - ${JOHNCLOUD_ROOT}/traefik/plugins:/plugins-storage
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/conf.d:/conf.d
     labels:

@@ -39,9 +39,15 @@ protected resources declared via the labels.
   protected directly by Authentik SSO.
 - **Backup** (*DB · Files*, `databasus` · `duplicati`) — backup of databases and files.
 
-**Observability.** The **MONITORING** block (VictoriaMetrics · VictoriaLogs · VictoriaTraces,
-plus `fluent-bit`, `suricata`, `node-exporter`, `cadvisor`) collects the core's metrics and
-logs (`SCRAPE · TAIL`).
+**Observability & security.** **Netdata** collects host/container metrics (→ Netdata Cloud).
+Security is **CrowdSec** (core stack): the engine parses the Traefik access log and runs an
+AppSec/WAF, and its **Traefik bouncer** middleware blocks banned IPs on every request. Each ban is
+POSTed to **Vector**, which geo-enriches the IP and writes it to **VictoriaLogs** (browse at
+`vlogs.$HOST`). This replaced the former Fail2ban/Suricata + VictoriaMetrics/VictoriaTraces path.
+
+> The architecture diagram above (`platform-architecture.png`) still shows the former
+> VictoriaMetrics/Suricata/fluent-bit components and predates CrowdSec; regenerate it from
+> `platform-architecture.html` to match this description.
 
 The legend distinguishes the *focal / example* (orange), *service*, *ingress* and *stack
 (docker-compose)* blocks, as well as the arrow types: example route (orange), http / config
@@ -89,7 +95,7 @@ Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns
 Environment=DOCKER_MIN_API_VERSION=1.24
 ```
 
-`DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns` selects the `slirp4netns` port driver so published ports preserve the real client source IP (needed for Fail2ban and GeoIP), and `DOCKER_MIN_API_VERSION=1.24` lowers the minimum accepted Docker API version for older clients. Then reload and restart the service:
+`DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=slirp4netns` selects the `slirp4netns` port driver so published ports preserve the real client source IP (needed for CrowdSec bans and GeoIP), and `DOCKER_MIN_API_VERSION=1.24` lowers the minimum accepted Docker API version for older clients. Then reload and restart the service:
 
 ```bash
 systemctl --user daemon-reload
