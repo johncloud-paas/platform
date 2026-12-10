@@ -4,6 +4,10 @@
 
 ![Core architecture](docs/platform-architecture.png)
 
+> Editable source: [`docs/platform-architecture.drawio`](docs/platform-architecture.drawio) —
+> open with [diagrams.net](https://app.diagrams.net), the VS Code *Draw.io Integration* extension,
+> or draw.io desktop. Re-export `platform-architecture.png` from there after editing.
+
 The diagram is read around a central block, **CORE · INGRESS + CONTROL PLANE**, which
 groups the ingress and the control plane.
 
@@ -48,15 +52,9 @@ its 1-year bans: the **Traefik bouncer** middleware (HTTP 403 on every request) 
 geo-enriches the IP and writes it to **VictoriaLogs** (browse at `vlogs.$HOST`). This replaced the
 former host Fail2ban, Suricata and VictoriaMetrics/VictoriaTraces path.
 
-> The architecture diagram above (`platform-architecture.png`) still shows the former
-> VictoriaMetrics/Suricata/fluent-bit components and predates CrowdSec; regenerate it from
-> `platform-architecture.html` to match this description.
-
 The legend distinguishes the *focal / example* (orange), *service*, *ingress* and *stack
 (docker-compose)* blocks, as well as the arrow types: example route (orange), http / config
 (solid blue) and observation (dashed blue).
-
-> Diagram sources: `platform-architecture.html` (editable) and `platform-architecture.png`.
 
 ## Use cases
 
