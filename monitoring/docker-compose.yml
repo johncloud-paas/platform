@@ -44,7 +44,7 @@ services:
   # Unlike netdata (host-networked), they join the shared traefik-proxy network.
 
   victorialogs:
-    image: victoriametrics/victoria-logs:v1.0.0-victorialogs
+    image: victoriametrics/victoria-logs:v1.55.0
     restart: unless-stopped
     command:
       - "--storageDataPath=/vlogs"
@@ -68,7 +68,7 @@ services:
       - "homepage.description=Security events (CrowdSec, geolocalised)"
 
   vector:
-    image: timberio/vector:0.40.0-alpine
+    image: timberio/vector:0.63.X-alpine
     restart: unless-stopped
     depends_on:
       - victorialogs
