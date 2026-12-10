@@ -50,21 +50,22 @@ services:
       - "--httpListenAddr=:9428"
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/victorialogs:/vlogs
-    labels:
-      - pangolin.public-resources.vlogs.name=vlogs
-      - pangolin.public-resources.vlogs.full-domain=vlogs.${HOST:?Missing HOST}
-      - pangolin.public-resources.vlogs.protocol=http
-      - pangolin.public-resources.vlogs.ssl=true
-      - pangolin.public-resources.vlogs.targets[0].method=http
-      - pangolin.public-resources.vlogs.targets[0].port=9428
-      - pangolin.public-resources.vlogs.auth.sso-enabled=true
-      - pangolin.public-resources.vlogs.auth.sso-roles[0]=Member
+    # labels:
+    #   - pangolin.public-resources.vlogs.name=vlogs
+    #   - pangolin.public-resources.vlogs.full-domain=vlogs.${HOST:?Missing HOST}
+    #   - pangolin.public-resources.vlogs.protocol=http
+    #   - pangolin.public-resources.vlogs.ssl=true
+    #   - pangolin.public-resources.vlogs.targets[0].method=http
+    #   - pangolin.public-resources.vlogs.targets[0].port=9428
+    #   - pangolin.public-resources.vlogs.auth.sso-enabled=true
+    #   - pangolin.public-resources.vlogs.auth.sso-roles[0]=Member
 
-      - "homepage.group=Platform"
-      - "homepage.name=VictoriaLogs"
-      - "homepage.icon=mdi-map-marker-radius"
-      - "homepage.href=https://vlogs.${HOST:?Missing HOST}/select/vmui/"
-      - "homepage.description=Security events (CrowdSec, geolocalised)"
+    #   - "homepage.group=Platform"
+    #   - "homepage.name=VictoriaLogs"
+    #   - "homepage.icon=mdi-map-marker-radius"
+    #   - "homepage.href=https://vlogs.${HOST:?Missing HOST}/select/vmui/"
+    #   - "homepage.description=Security events (CrowdSec, geolocalised)"
+
   vector:
     image: timberio/vector:0.63.X-alpine
     restart: unless-stopped
