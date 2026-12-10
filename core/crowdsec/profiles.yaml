@@ -5,14 +5,20 @@
 # stack's Vector, which geo-enriches it and ships it to VictoriaLogs. The
 # remediation itself (the actual blocking) is enforced by the Traefik bouncer
 # plugin, which pulls these decisions from the LAPI — the profile just decides
-# the ban and fans out the notification.
+# the ban and fans out the notification. Enforcement is two bouncers: the
+# Traefik plugin (HTTP 403) and the host nftables firewall bouncer (all ports).
+#
+# Ban duration is 8760h (1 year) — effectively permanent. CrowdSec replaced host
+# Fail2ban, whose sshd jail banned forever (bantime = -1); this keeps that policy
+# for every ban (SSH and HTTP alike). Protect your own addresses with
+# CROWDSEC_ALLOWLIST_IPS (core/.env) so a false positive can't lock you out.
 name: default_ip_remediation
 #debug: true
 filters:
   - Alert.Remediation == true && Alert.GetScope() == "Ip"
 decisions:
   - type: ban
-    duration: 4h
+    duration: 8760h
 notifications:
   - http_to_vector
 on_success: break
@@ -24,7 +30,7 @@ filters:
   - Alert.Remediation == true && Alert.GetScope() == "Range"
 decisions:
   - type: ban
-    duration: 4h
+    duration: 8760h
 notifications:
   - http_to_vector
 on_success: break

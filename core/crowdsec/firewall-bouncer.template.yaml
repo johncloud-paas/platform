@@ -1,0 +1,54 @@
+# crowdsec-firewall-bouncer (nftables mode) — HOST config template.
+#
+# Rendered with envsubst into /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+# (mode 0600) by core/scripts/migrate-fail2ban-to-crowdsec.sh. Never commit the
+# rendered file — it carries the API key.
+#
+# How it works: the bouncer is a root systemd daemon on the host. Every
+# update_frequency it polls the CrowdSec LAPI decision stream
+# (GET /v1/decisions/stream; full list on startup, then new/deleted deltas) on
+# the core stack's loopback-only port, and mirrors the bans into nftables sets in
+# its own tables (`ip crowdsec`, `ip6 crowdsec6`). Each set element carries a
+# timeout = the decision's remaining duration, so the kernel expires bans itself.
+# The base chains hook `input` at priority -10 (before the regular filter table).
+# Only `input` is needed: rootless Docker installs no host DNAT/forward rules —
+# client packets for 22/80/443/51820 terminate on host sockets (sshd, rootlesskit).
+mode: nftables
+update_frequency: 10s
+log_mode: file
+log_dir: /var/log/
+log_level: info
+log_compression: true
+log_max_size: 100
+log_max_backups: 3
+log_max_age: 30
+
+api_url: http://127.0.0.1:8080/
+api_key: ${CROWDSEC_FIREWALL_BOUNCER_KEY}
+insecure_skip_verify: false
+
+disable_ipv6: false
+deny_action: DROP
+deny_log: false
+supported_decisions_types:
+  - ban
+
+nftables:
+  ipv4:
+    enabled: true
+    set-only: false
+    table: crowdsec
+    chain: crowdsec-chain
+    priority: -10
+  ipv6:
+    enabled: true
+    set-only: false
+    table: crowdsec6
+    chain: crowdsec6-chain
+    priority: -10
+
+nftables_hooks:
+  - input
+
+prometheus:
+  enabled: false

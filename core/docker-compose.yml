@@ -102,7 +102,7 @@ services:
       - NET_ADMIN
       - SYS_MODULE
     ports:
-      - 127.0.0.1:8081:8080
+      # - 127.0.0.1:8081:8080
       - 51820:51820/udp
       - 21820:21820/udp
       - 443:443
@@ -150,12 +150,16 @@ services:
     volumes:
       - '${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/GeoLite2:/usr/share/GeoIP'
 
-  # CrowdSec engine: detection (parses the Traefik access log), decisions (LAPI),
-  # and the in-band AppSec/WAF listener (:7422) that replaced OWASP Coraza/CRS.
-  # The Traefik `bouncer` plugin middleware enforces its decisions and forwards
-  # requests to AppSec. Reached by service name over the shared network: LAPI
-  # crowdsec:8080, AppSec crowdsec:7422. Rootless-friendly — no CAP_NET_RAW, no
-  # host nftables (unlike the removed Suricata packet IDS / Fail2ban).
+  # CrowdSec engine: detection (parses the Traefik access log AND the host sshd
+  # log), decisions (LAPI), and the in-band AppSec/WAF listener (:7422) that
+  # replaced OWASP Coraza/CRS. It is the single ban source of the platform (it
+  # replaced host Fail2ban). Two bouncers enforce its decisions:
+  #   - `traefik`: the Traefik plugin middleware (HTTP 403 + AppSec forwarding),
+  #     reached over the shared network as crowdsec:8080 / crowdsec:7422;
+  #   - `firewall`: crowdsec-firewall-bouncer-nftables, a root systemd daemon on
+  #     the HOST (installed by core/scripts/migrate-fail2ban-to-crowdsec.sh) that
+  #     polls the LAPI on 127.0.0.1:8080 and drops banned IPs on every port.
+  # The container itself stays rootless-friendly (no CAP_NET_RAW, no nftables).
   crowdsec:
     image: crowdsecurity/crowdsec:latest
     restart: unless-stopped
@@ -164,16 +168,30 @@ services:
       - GID=1000
       # Detection + WAF collections. The appsec-* collections provide the
       # crowdsecurity/appsec-default config referenced by acquis.yaml.
-      - "COLLECTIONS=crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules"
+      # crowdsecurity/linux (syslog parsers) + crowdsecurity/sshd cover host SSH.
+      - "COLLECTIONS=crowdsecurity/traefik crowdsecurity/http-cve crowdsecurity/base-http-scenarios crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/linux crowdsecurity/sshd"
       # Auto-register the Traefik bouncer with a pre-shared key on boot, so the
       # plugin middleware and the engine agree with no manual `cscli bouncers add`.
       # Must equal the CROWDSEC_BOUNCER_KEY rendered into the bouncer middleware.
       - "BOUNCER_KEY_traefik=${CROWDSEC_BOUNCER_KEY:?Missing CROWDSEC_BOUNCER_KEY}"
+      # Host nftables bouncer key (see core/crowdsec/firewall-bouncer.template.yaml).
+      - "BOUNCER_KEY_firewall=${CROWDSEC_FIREWALL_BOUNCER_KEY:?Missing CROWDSEC_FIREWALL_BOUNCER_KEY}"
+      # Optional space-separated IPs/CIDRs never to ban (lockout safety); reconciled
+      # into the `johncloud` allowlist by setup_after_up.sh.
+      - "ALLOWLIST_IPS=${CROWDSEC_ALLOWLIST_IPS:-}"
+    ports:
+      # LAPI for the host firewall bouncer — host loopback ONLY, never public.
+      - "127.0.0.1:8080:8080"
     volumes:
       # Persist the LAPI DB (decisions, bouncer registrations) + hub index.
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec/data:/var/lib/crowdsec/data
-      # The Traefik JSON access log — the only log-based detection source (read-only).
+      # The Traefik JSON access log — HTTP detection source (read-only).
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/logs:/var/log/traefik:ro
+      # Host logs (read-only) for the sshd source (/var/log/host/auth.log). The
+      # directory is mounted, not the file: logrotate swaps auth.log's inode and a
+      # file bind mount would stay pinned to the rotated-out copy. Reading it needs
+      # the rootless docker user in the `adm` group (see the migration script).
+      - /var/log:/var/log/host:ro
       # Committed config overlaid on the image defaults.
       - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/johncloud.yaml:ro
       - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro

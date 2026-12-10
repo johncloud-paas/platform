@@ -8,8 +8,8 @@ to validate the session and permissions before granting access to the backend.
 ```mermaid
 sequenceDiagram
   autonumber
-  Internet->>fail2ban: Allows traffic
-  fail2ban->>Gerbil: Pass https traffic
+  Internet->>HostFirewall: Allows traffic
+  HostFirewall->>Gerbil: Pass https traffic
   Gerbil->>Traefik: Pass https traffic and terminate WG
   Traefik->>Pangolin: Check SSO through badger MW
   Pangolin->>Traefik: Permission status
@@ -21,11 +21,11 @@ sequenceDiagram
 
 ## Step-by-step walkthrough
 
-1. **Internet → fail2ban — `Allows traffic`.** The client's request arrives on the machine.
-   **fail2ban** checks that the source IP address is not banned before letting the traffic
-   through.
+1. **Internet → HostFirewall — `Allows traffic`.** The client's request arrives on the machine.
+   The host nftables firewall, fed by the **CrowdSec firewall bouncer**, drops it if the source
+   IP address is banned by CrowdSec; otherwise the traffic goes through.
 
-2. **fail2ban → Gerbil — `Pass https traffic and terminate WG`.** The HTTPS traffic reaches
+2. **HostFirewall → Gerbil — `Pass https traffic and terminate WG`.** The HTTPS traffic reaches
    **Gerbil**, the ingress gateway, which terminates the WireGuard tunnel and forwards the
    traffic.
 

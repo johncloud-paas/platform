@@ -40,10 +40,13 @@ protected resources declared via the labels.
 - **Backup** (*DB · Files*, `databasus` · `duplicati`) — backup of databases and files.
 
 **Observability & security.** **Netdata** collects host/container metrics (→ Netdata Cloud).
-Security is **CrowdSec** (core stack): the engine parses the Traefik access log and runs an
-AppSec/WAF, and its **Traefik bouncer** middleware blocks banned IPs on every request. Each ban is
-POSTed to **Vector**, which geo-enriches the IP and writes it to **VictoriaLogs** (browse at
-`vlogs.$HOST`). This replaced the former Fail2ban/Suricata + VictoriaMetrics/VictoriaTraces path.
+Security is **CrowdSec** (core stack), the single ban source: the engine parses the Traefik
+access log and the host sshd log (`/var/log/auth.log`) and runs an AppSec/WAF. Two bouncers enforce
+its 1-year bans: the **Traefik bouncer** middleware (HTTP 403 on every request) and the host
+**nftables firewall bouncer** (drops banned IPs on every port, SSH included; installed by
+`core/scripts/migrate-fail2ban-to-crowdsec.sh`). Each ban is POSTed to **Vector**, which
+geo-enriches the IP and writes it to **VictoriaLogs** (browse at `vlogs.$HOST`). This replaced the
+former host Fail2ban, Suricata and VictoriaMetrics/VictoriaTraces path.
 
 > The architecture diagram above (`platform-architecture.png`) still shows the former
 > VictoriaMetrics/Suricata/fluent-bit components and predates CrowdSec; regenerate it from
@@ -76,6 +79,12 @@ The platform's reference scenarios are described as sequence diagrams in the
 ```bash
 sudo systemctl disable docker.service docker.socket
 sudo systemctl stop docker.service docker.socket
+```
+
+Install the `slirp4netns` package on the host (required by the `slirp4netns` port driver configured below):
+
+```bash
+sudo apt install slirp4netns
 ```
 
 Install rootless mode:

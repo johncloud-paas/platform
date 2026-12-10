@@ -1,11 +1,10 @@
 # CrowdSec acquisition — mounted into the engine at /etc/crowdsec/acquis.d/.
 #
-# Two sources, per the detection design:
+# Three sources, per the detection design:
 #
-#   1. The Traefik JSON access log — the ONLY log-based detection source (the user
-#      scoped detection to Traefik; no host SSH source). The crowdsecurity/traefik
-#      collection's parser + http scenarios run over these lines and raise alerts
-#      (HTTP probing, CVE paths, bad crawlers, 4xx/40x bursts, ...).
+#   1. The Traefik JSON access log. The crowdsecurity/traefik collection's parser
+#      + http scenarios run over these lines and raise alerts (HTTP probing, CVE
+#      paths, bad crawlers, 4xx/40x bursts, ...).
 #
 #   2. The AppSec (WAF) listener. The Traefik bouncer plugin forwards each request
 #      here for in-band inspection (crowdsecurity/appsec-virtual-patching +
@@ -14,6 +13,12 @@
 #      (not 127.0.0.1) because CrowdSec runs in a container and the bouncer reaches
 #      it as crowdsec:7422 over the shared traefik-proxy network. Never expose :7422
 #      to the internet — only Traefik talks to it.
+#
+#   3. The host sshd log (rsyslog's /var/log/auth.log, mounted read-only at
+#      /var/log/host). crowdsecurity/linux parses the syslog lines and the
+#      crowdsecurity/sshd scenarios ban brute-forcers. This replaced the host
+#      Fail2ban `sshd` jail; the bans reach the host firewall through the
+#      crowdsec-firewall-bouncer (see firewall-bouncer.template.yaml).
 ---
 filenames:
   - /var/log/traefik/access.log
@@ -27,3 +32,8 @@ appsec_configs:
   - crowdsecurity/appsec-default
 labels:
   type: appsec
+---
+filenames:
+  - /var/log/host/auth.log
+labels:
+  type: syslog
