@@ -163,6 +163,8 @@ services:
   crowdsec:
     image: crowdsecurity/crowdsec:latest
     restart: unless-stopped
+    # Only way for crowdsec manager to be identified consistently by name
+    container_name: crowdsec
     environment:
       - "TZ=${TZ:?Missing TZ}"
       - GID=1000
@@ -196,6 +198,48 @@ services:
       - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.d/johncloud.yaml:ro
       - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
       - ./crowdsec/notifications/http.yaml:/etc/crowdsec/notifications/http.yaml:ro
+
+  crowdsec_manager:
+    image: hhftechnology/crowdsec-manager:independent
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - ENVIRONMENT=production
+      - CONFIG_DIR=/app/config
+      - DATABASE_PATH=/app/data/settings.db
+      - INCLUDE_CROWDSEC=true
+    volumes:
+      - ${XDG_RUNTIME_DIR:?Missing XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/config:/app/config
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/logs/app:/app/logs
+      - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/data:/app/data
+    depends_on:
+      - crowdsec
+    labels:
+      - pangolin.public-resources.crowdsec_manager.name=crowdsec_manager
+      - pangolin.public-resources.crowdsec_manager.full-domain=crowdsec.${HOST:?Missing HOST}
+      - pangolin.public-resources.crowdsec_manager.protocol=http
+      - pangolin.public-resources.crowdsec_manager.ssl=true
+      - pangolin.public-resources.crowdsec_manager.targets[0].method=http
+      - pangolin.public-resources.crowdsec_manager.targets[0].port=8080
+      - pangolin.public-resources.crowdsec_manager.auth.sso-enabled=true
+      - pangolin.public-resources.crowdsec_manager.auth.sso-roles[0]=Member
+
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.enabled=true
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.hostname=core-crowdsec_manager-1
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.port=8080
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.path=/api/health/stack
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.method=GET
+      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.status=200
+
+      # Maintenance page in automatic mode
+      - pangolin.public-resources.crowdsec_manager.maintenance.message=The service is temporarily unavailable.
+
+      - "homepage.group=Platform"
+      - "homepage.name=Crowdsec Manager"
+      - "homepage.icon=crowdsec"
+      - "homepage.href=https://crowdsec.${HOST:?Missing HOST}"
+      - "homepage.description=Crowdsec Manager"
 
   traefik:
     image: traefik:latest
