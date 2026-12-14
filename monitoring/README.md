@@ -1,12 +1,26 @@
 # Monitoring
 
-This stack runs **Netdata** — host + container metrics, streamed to Netdata Cloud (`network_mode: host`).
+This stack runs **Netdata** — host + container metrics, streamed to Netdata Cloud (`network_mode: host`) —
+and **CrowdSec Manager**, the web UI for the CrowdSec engine of the core stack.
+
+## CrowdSec Manager
+
+**CrowdSec Manager** is available at `https://crowdsec.$HOST` (Pangolin SSO, `Member` role). It
+runs in *independent* mode, so it only manages CrowdSec: alerts, decisions, allowlists, scenarios
+and hub items. Do not switch it to the full-stack mode. That mode expects the stock Pangolin
+installer layout and rewrites Traefik config files in place, and `startstack.sh` would overwrite
+those changes when it re-renders the templates. Allowlist changes made in the UI are also
+temporary: every deploy rebuilds the `johncloud` allowlist from `CROWDSEC_ALLOWLIST_IPS`.
+
+It finds the engine by its fixed container name `crowdsec` through the Docker socket, so the core
+stack must be up. Its own container is named `crowdsec_manager` (stable target for the Pangolin
+healthcheck) and its state lives under `$JOHNCLOUD_ROOT/crowdsec_manager`.
 
 ## Security (CrowdSec, core stack)
 
 Detection, blocking, and the WAF are the **CrowdSec** engine, which lives in the **`core`** stack (next
-to Traefik). This section documents it here for reference; **CrowdSec Manager** (`crowdsec.$HOST`) is
-the browse/admin UI for its alerts and decisions.
+to Traefik). This section documents it here for reference; **CrowdSec Manager** (`crowdsec.$HOST`, this
+stack) is the browse/admin UI for its alerts and decisions.
 
 - **The engine + bouncer live in `core`, not here.** `core/docker-compose.yml` runs the `crowdsec`
   service; it parses Traefik's JSON access log (`$JOHNCLOUD_ROOT/traefik/logs/access.log`) with the

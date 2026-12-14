@@ -49,7 +49,7 @@ access log and the host sshd log (`/var/log/auth.log`) and runs an AppSec/WAF. T
 its 1-year bans: the **Traefik bouncer** middleware (HTTP 403 on every request) and the host
 **nftables firewall bouncer** (drops banned IPs on every port, SSH included; installed by
 `core/scripts/migrate-fail2ban-to-crowdsec.sh`). **CrowdSec Manager**
-(`crowdsec.$HOST`, Pangolin SSO) is the web UI for CrowdSec alerts, decisions and allowlists. This replaced the
+(`crowdsec.$HOST`, Pangolin SSO, monitoring stack) is the web UI for CrowdSec alerts, decisions and allowlists. This replaced the
 former host Fail2ban and Suricata.
 
 The legend distinguishes the *focal / example* (orange), *service*, *ingress* and *stack

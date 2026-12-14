@@ -2,8 +2,8 @@
 
 The core stack is the platform's ingress and control plane: Gerbil (WireGuard gateway, host
 ports 80/443/51820), Traefik, Pangolin + Newt, Postgres, GeoIP updates and the **CrowdSec**
-engine, which is the platform's single ban source (Traefik access log + host sshd log), plus
-**CrowdSec Manager**, its web UI at `crowdsec.$HOST`.
+engine, which is the platform's single ban source (Traefik access log + host sshd log). Its web
+UI, **CrowdSec Manager** (`crowdsec.$HOST`), runs in the `monitoring` stack.
 
 This tutorial assumes rootless Docker, the `traefik-proxy` network and the Infisical CLI are
 already set up (see the root `README.md`).
@@ -64,15 +64,8 @@ docker exec crowdsec cscli allowlists inspect johncloud # your IPs
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/v1/decisions   # 403 = LAPI up (no key)
 ```
 
-The engine container is named `crowdsec` (fixed `container_name`, needed by CrowdSec Manager),
-not `core-crowdsec-1`.
-
-**CrowdSec Manager** is available at `https://crowdsec.$HOST` (Pangolin SSO, `Member` role). It
-runs in *independent* mode, so it only manages CrowdSec: alerts, decisions, allowlists, scenarios
-and hub items. Do not switch it to the full-stack mode. That mode expects the stock Pangolin
-installer layout and rewrites Traefik config files in place, and `startstack.sh` would overwrite
-those changes when it re-renders the templates. Allowlist changes made in the UI are also
-temporary: every deploy rebuilds the `johncloud` allowlist from `CROWDSEC_ALLOWLIST_IPS`.
+The engine container is named `crowdsec` (fixed `container_name`, needed by CrowdSec Manager in the
+`monitoring` stack), not `core-crowdsec-1`.
 
 ## 5. Enable the host firewall (one time, replaces Fail2ban)
 
