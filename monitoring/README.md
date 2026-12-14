@@ -58,10 +58,10 @@ Traefik bouncer middleware authenticates to the LAPI with the same value (render
    ```
 3. After deploying, verify the engine registered the bouncer:
    ```bash
-   docker exec core-crowdsec-1 cscli bouncers list   # `traefik` should appear, valid
+   docker exec crowdsec cscli bouncers list   # `traefik` should appear, valid
    ```
 
-> If you prefer CrowdSec to mint the key instead, run `docker exec core-crowdsec-1 cscli bouncers add
+> If you prefer CrowdSec to mint the key instead, run `docker exec crowdsec cscli bouncers add
 > traefik` once, copy the printed key into `CROWDSEC_BOUNCER_KEY`, and drop the `BOUNCER_KEY_traefik`
 > env from the `crowdsec` service. The pre-shared approach above is simpler and idempotent across
 > `--force-recreate`.
@@ -94,8 +94,8 @@ new decision takes effect immediately (per-request LAPI lookup).
 **Health checks first** — confirm the plugin ↔ engine link and acquisition:
 
 ```bash
-docker exec core-crowdsec-1 cscli bouncers list   # `traefik` present with a recent pull
-docker exec core-crowdsec-1 cscli metrics         # acquisition reading access.log; bouncer call counts
+docker exec crowdsec cscli bouncers list   # `traefik` present with a recent pull
+docker exec crowdsec cscli metrics         # acquisition reading access.log; bouncer call counts
 ./logstack.sh core traefik                         # bouncer plugin init, no plugin errors
 ```
 
@@ -104,12 +104,12 @@ yourself out:
 
 ```bash
 MYIP=$(curl -s https://ifconfig.me)
-docker exec core-crowdsec-1 cscli decisions add --ip "$MYIP" --duration 3m --type ban --reason "test"
-docker exec core-crowdsec-1 cscli decisions list
+docker exec crowdsec cscli decisions add --ip "$MYIP" --duration 3m --type ban --reason "test"
+docker exec crowdsec cscli decisions list
 
 curl -s -o /dev/null -w '%{http_code}\n' https://dockhand.$HOST/   # -> 403 (bounced)
 
-docker exec core-crowdsec-1 cscli decisions delete --ip "$MYIP"    # lift early
+docker exec crowdsec cscli decisions delete --ip "$MYIP"    # lift early
 curl -s -o /dev/null -w '%{http_code}\n' https://dockhand.$HOST/   # -> 200/302 again
 ```
 
@@ -117,15 +117,15 @@ curl -s -o /dev/null -w '%{http_code}\n' https://dockhand.$HOST/   # -> 200/302 
 
 ```bash
 for i in $(seq 1 30); do curl -s -o /dev/null -A "sqlmap/1.0" "https://dockhand.$HOST/?id=$i'"; done
-docker exec core-crowdsec-1 cscli alerts list      # the alert appears
-docker exec core-crowdsec-1 cscli decisions list   # then a ban on your IP -> subsequent requests 403
+docker exec crowdsec cscli alerts list      # the alert appears
+docker exec crowdsec cscli decisions list   # then a ban on your IP -> subsequent requests 403
 ```
 
 **3. AppSec / WAF (the Coraza replacement).**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' "https://dockhand.$HOST/?x=<script>alert(1)</script>"  # -> 403
-docker exec core-crowdsec-1 cscli metrics          # the 'Appsec' section shows the match
+docker exec crowdsec cscli metrics          # the 'Appsec' section shows the match
 ```
 
 **4. Confirm the geo event reached monitoring.** After any ban:

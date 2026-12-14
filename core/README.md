@@ -2,7 +2,8 @@
 
 The core stack is the platform's ingress and control plane: Gerbil (WireGuard gateway, host
 ports 80/443/51820), Traefik, Pangolin + Newt, Postgres, GeoIP updates and the **CrowdSec**
-engine, which is the platform's single ban source (Traefik access log + host sshd log).
+engine, which is the platform's single ban source (Traefik access log + host sshd log), plus
+**CrowdSec Manager**, its web UI at `crowdsec.$HOST`.
 
 This tutorial assumes rootless Docker, the `traefik-proxy` network and the Infisical CLI are
 already set up (see the root `README.md`).
@@ -58,10 +59,20 @@ the compose file, the templates or the secrets. Ctrl-C only stops the log tail.
 ## 4. Check CrowdSec
 
 ```bash
-docker exec core-crowdsec-1 cscli bouncers list               # traefik + firewall
-docker exec core-crowdsec-1 cscli allowlists inspect johncloud # your IPs
+docker exec crowdsec cscli bouncers list               # traefik + firewall
+docker exec crowdsec cscli allowlists inspect johncloud # your IPs
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/v1/decisions   # 403 = LAPI up (no key)
 ```
+
+The engine container is named `crowdsec` (fixed `container_name`, needed by CrowdSec Manager),
+not `core-crowdsec-1`.
+
+**CrowdSec Manager** is available at `https://crowdsec.$HOST` (Pangolin SSO, `Member` role). It
+runs in *independent* mode, so it only manages CrowdSec: alerts, decisions, allowlists, scenarios
+and hub items. Do not switch it to the full-stack mode. That mode expects the stock Pangolin
+installer layout and rewrites Traefik config files in place, and `startstack.sh` would overwrite
+those changes when it re-renders the templates. Allowlist changes made in the UI are also
+temporary: every deploy rebuilds the `johncloud` allowlist from `CROWDSEC_ALLOWLIST_IPS`.
 
 ## 5. Enable the host firewall (one time, replaces Fail2ban)
 
@@ -99,15 +110,15 @@ systemctl --user restart docker
 ## 6. Verify
 
 ```bash
-docker exec core-crowdsec-1 head -1 /var/log/host/auth.log    # container reads the SSH log
-docker exec core-crowdsec-1 cscli metrics show acquisition     # auth.log lines are parsed
+docker exec crowdsec head -1 /var/log/host/auth.log    # container reads the SSH log
+docker exec crowdsec cscli metrics show acquisition     # auth.log lines are parsed
 systemctl status crowdsec-firewall-bouncer                     # active (running)
 
 # End-to-end, with an inert TEST-NET address:
-docker exec core-crowdsec-1 cscli decisions add -i 203.0.113.66 -d 5m
+docker exec crowdsec cscli decisions add -i 203.0.113.66 -d 5m
 sudo nft list table ip crowdsec | grep 203.0.113.66            # appears within ~10s
-docker exec core-crowdsec-1 cscli decisions delete -i 203.0.113.66
+docker exec crowdsec cscli decisions delete -i 203.0.113.66
 ```
 
-To unban someone: `docker exec core-crowdsec-1 cscli decisions delete -i <ip>`. The host
+To unban someone: `docker exec crowdsec cscli decisions delete -i <ip>`. The host
 firewall drops the IP from its set within ~10s.
