@@ -1,12 +1,9 @@
 # CrowdSec decision profiles — mounted at /etc/crowdsec/profiles.yaml.
 #
-# Overrides the stock profile only to attach the `http_to_vector` notification
-# (see notifications/http.yaml) so every IP ban is POSTed to the monitoring
-# stack's Vector, which geo-enriches it and ships it to VictoriaLogs. The
-# remediation itself (the actual blocking) is enforced by the Traefik bouncer
-# plugin, which pulls these decisions from the LAPI — the profile just decides
-# the ban and fans out the notification. Enforcement is two bouncers: the
-# Traefik plugin (HTTP 403) and the host nftables firewall bouncer (all ports).
+# Overrides the stock profile to set the ban duration. The remediation itself
+# (the actual blocking) is enforced by two bouncers that pull these decisions
+# from the LAPI: the Traefik plugin (HTTP 403) and the host nftables firewall
+# bouncer (all ports).
 #
 # Ban duration is 8760h (1 year) — effectively permanent. CrowdSec replaced host
 # Fail2ban, whose sshd jail banned forever (bantime = -1); this keeps that policy
@@ -19,8 +16,6 @@ filters:
 decisions:
   - type: ban
     duration: 8760h
-notifications:
-  - http_to_vector
 on_success: break
 
 ---
@@ -31,6 +26,4 @@ filters:
 decisions:
   - type: ban
     duration: 8760h
-notifications:
-  - http_to_vector
 on_success: break

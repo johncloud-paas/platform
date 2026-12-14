@@ -48,10 +48,9 @@ Security is **CrowdSec** (core stack), the single ban source: the engine parses 
 access log and the host sshd log (`/var/log/auth.log`) and runs an AppSec/WAF. Two bouncers enforce
 its 1-year bans: the **Traefik bouncer** middleware (HTTP 403 on every request) and the host
 **nftables firewall bouncer** (drops banned IPs on every port, SSH included; installed by
-`core/scripts/migrate-fail2ban-to-crowdsec.sh`). Each ban is POSTed to **Vector**, which
-geo-enriches the IP and writes it to **VictoriaLogs** (browse at `vlogs.$HOST`). **CrowdSec Manager**
+`core/scripts/migrate-fail2ban-to-crowdsec.sh`). **CrowdSec Manager**
 (`crowdsec.$HOST`, Pangolin SSO) is the web UI for CrowdSec alerts, decisions and allowlists. This replaced the
-former host Fail2ban, Suricata and VictoriaMetrics/VictoriaTraces path.
+former host Fail2ban and Suricata.
 
 The legend distinguishes the *focal / example* (orange), *service*, *ingress* and *stack
 (docker-compose)* blocks, as well as the arrow types: example route (orange), http / config

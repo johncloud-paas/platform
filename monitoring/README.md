@@ -1,15 +1,12 @@
 # Monitoring
 
-This stack carries two independent observability concerns:
+This stack runs **Netdata** — host + container metrics, streamed to Netdata Cloud (`network_mode: host`).
 
-1. **Netdata** — host + container metrics, streamed to Netdata Cloud (`network_mode: host`).
-2. **Security event monitoring** — the self-hosted plane for CrowdSec detections/bans: `victorialogs`
-   and `vector`, on the shared `traefik-proxy` network.
-
-## Security event monitoring (CrowdSec → VictoriaLogs)
+## Security (CrowdSec, core stack)
 
 Detection, blocking, and the WAF are the **CrowdSec** engine, which lives in the **`core`** stack (next
-to Traefik). This stack is the read-only monitoring plane that geolocates and stores what CrowdSec bans.
+to Traefik). This section documents it here for reference; **CrowdSec Manager** (`crowdsec.$HOST`) is
+the browse/admin UI for its alerts and decisions.
 
 - **The engine + bouncer live in `core`, not here.** `core/docker-compose.yml` runs the `crowdsec`
   service; it parses Traefik's JSON access log (`$JOHNCLOUD_ROOT/traefik/logs/access.log`) with the
@@ -20,17 +17,11 @@ to Traefik). This stack is the read-only monitoring plane that geolocates and st
   router — including all Pangolin-managed resources — is screened and banned IPs are dropped ahead of
   the per-resource badger/SSO chain. This replaces the former OWASP Coraza/CRS WAF (and the Thyrea UI
   that observed it).
-- **This stack is the geo dashboard.** On each ban CrowdSec's `http_to_vector` notification
-  (`core/crowdsec/notifications/http.yaml`) POSTs the alert to `vector:9010`. `vector` geo-enriches the
-  offending IP from the shared GeoLite2 DBs (city → country/lat-lon, ASN → network) and writes one event
-  to `victorialogs`. VictoriaLogs' built-in UI (vmui) is the query/browse surface.
 
 ```
 client → Traefik [crowdsec@file bouncer] → service                     (core stack)
-                 │ access.log (file) → crowdsec engine ── ban ──┐
-                 │                         AppSec :7422          │ POST /9010
-                 └──────────────────────────────────────────────┤→ vector → victorialogs   (this stack)
-                                                                       (geo-enrich IP)
+                 │ access.log (file) → crowdsec engine ── ban ──→ decisions (LAPI)
+                 │                         AppSec :7422
 ```
 
 ### Detection vs. blocking
@@ -68,21 +59,17 @@ Traefik bouncer middleware authenticates to the LAPI with the same value (render
 
 ### Deploy
 
-1. Copy the env template and fill it in (`HOST`/`TRAEFIK_NETWORK` must match the `core` stack):
+1. Copy the env template and fill it in (`TRAEFIK_NETWORK` must match the `core` stack):
    ```bash
    cp monitoring/sample.env monitoring/.env
    ```
 2. Set `CROWDSEC_BOUNCER_KEY` in `core/secrets.env` (see the section above).
-3. Deploy `core` first (it owns the CrowdSec engine, the Traefik logs, the GeoLite2 database, and the
-   `traefik-proxy` network), then this stack:
+3. Deploy `core` first (it owns the CrowdSec engine, the Traefik logs, and the `traefik-proxy`
+   network), then this stack:
    ```bash
    ./startstack.sh core
    ./startstack.sh monitoring
    ```
-
-The security dashboard is VictoriaLogs' vmui, published at `https://vlogs.$HOST/select/vmui/` behind
-Pangolin SSO. Query geolocalised bans, e.g. `decision:ban | stats by (country)` or
-`job:crowdsec scenario:*http-probing*`.
 
 ### Testing the bouncer
 
@@ -127,22 +114,3 @@ docker exec crowdsec cscli decisions list   # then a ban on your IP -> subsequen
 curl -s -o /dev/null -w '%{http_code}\n' "https://dockhand.$HOST/?x=<script>alert(1)</script>"  # -> 403
 docker exec crowdsec cscli metrics          # the 'Appsec' section shows the match
 ```
-
-**4. Confirm the geo event reached monitoring.** After any ban:
-
-```bash
-./logstack.sh monitoring vector                     # shows the inbound POST from CrowdSec
-# then query vmui at https://vlogs.$HOST/select/vmui/  ->  job:crowdsec
-```
-
-### Notes
-
-- `vector/vector.yaml` receives CrowdSec alerts on an `http_server` source and ships one geo-enriched
-  event per ban to VictoriaLogs. GeoIP is done here (not in CrowdSec) to reuse the shared mmdb Vector
-  already mounts and avoid pinning CrowdSec to a specific mmdb path.
-- GeoIP enrichment reuses the shared `GeoLite2-City.mmdb` / `GeoLite2-ASN.mmdb` that core's `geoipupdate`
-  maintains under `$JOHNCLOUD_ROOT/traefik/GeoLite2`; this stack runs no `geoipupdate` of its own.
-- VictoriaLogs here is dedicated to security events. vmui filters and aggregates by the geo fields
-  (`country`, `city`, `asn`, `lat`/`lon`); a true world-map panel would need Grafana or the CrowdSec
-  Console (not deployed) — the events are geo-tagged either way, so a map can be added later without
-  changing the pipeline.
