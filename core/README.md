@@ -5,8 +5,71 @@ ports 80/443/51820), Traefik, Pangolin + Newt, Postgres, GeoIP updates and the *
 engine, which is the platform's single ban source (Traefik access log + host sshd log). Its web
 UI, **CrowdSec Manager** (`crowdsec.$HOST`), runs in the `monitoring` stack.
 
-This tutorial assumes rootless Docker, the `traefik-proxy` network and the Infisical CLI are
-already set up (see the root `README.md`).
+This tutorial assumes rootless Docker and the `traefik-proxy` network are already set up (see
+the root `README.md`).
+
+## 0. Set up Infisical
+
+Stack secrets are not stored in the repo: `startstack.sh` (and `logstack.sh`) fetch them from
+[Infisical](https://infisical.com) at deploy time with:
+
+```bash
+infisical export --env=<env> --path=/<stack-dir> --format=dotenv-export
+```
+
+So `./startstack.sh core prod` reads every secret in folder **`/core`** of environment
+**`prod`**. One-time setup on the host:
+
+1. **Install the CLI** (see the [official install guide](https://infisical.com/docs/cli/overview)
+   for other platforms). On Ubuntu/Debian:
+
+   ```bash
+   curl -1sLf 'https://artifacts-cli.infisical.com/setup.deb.sh' | sudo -E bash
+   sudo apt-get update && sudo apt-get install -y infisical
+   infisical --version
+   ```
+
+2. **Create a project** in the Infisical web UI (Infisical Cloud or your self-hosted
+   instance). Its environments (e.g. `prod`, `dev`) are what you pass as the second argument
+   of `startstack.sh`; use the environment **slug**.
+
+3. **Log in** from the host:
+
+   ```bash
+   infisical login                                          # Infisical Cloud
+   infisical login --domain https://<your-infisical>/api    # self-hosted instance
+   ```
+
+   On a headless server, choose the interactive (email/password) login rather than the
+   browser one.
+
+4. **Link the repository** to the project, from the repository root:
+
+   ```bash
+   infisical init
+   ```
+
+   Select your project. This writes the project link file at the repository root; it is
+   gitignored, keep it out of git.
+
+5. **Create one folder per stack**, named after the stack directory (`/core`, `/monitoring`,
+   `/authentik`, `/backup`, …), and add the stack's secrets to it. The keys each stack expects
+   are listed (without values) in its `secrets.env`. Use the web UI, or the CLI:
+
+   ```bash
+   infisical secrets folders create --env=prod --path=/ --name=core
+   infisical secrets set --env=prod --path=/core PANGOLIN_SERVER_SECRET="$(openssl rand -hex 32)"
+   ```
+
+6. **Check** that the secrets are readable:
+
+   ```bash
+   infisical export --env=prod --path=/core --format=dotenv
+   ```
+
+> If the folder is missing or empty, `startstack.sh` only logs it and **continues without
+> injected secrets**. A typo in the environment slug or folder name therefore shows up as
+> missing/empty variables in the containers, not as a deploy error.
 
 ## 1. Configure
 
@@ -23,7 +86,7 @@ host firewall bouncer blocks them on **every port, SSH included**, so this allow
 safety net against locking yourself out.
 
 **Secrets** — `startstack.sh` loads them from Infisical, folder `/core` of the environment you
-pass (e.g. `prod`). Create every key listed in `core/secrets.env`. Generate the random ones
+pass (e.g. `prod`; see step 0). Create every key listed in `core/secrets.env`. Generate the random ones
 with `openssl rand -hex 32`:
 
 | Secret | Value |

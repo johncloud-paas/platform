@@ -56,6 +56,19 @@ The legend distinguishes the *focal / example* (orange), *service*, *ingress* an
 (docker-compose)* blocks, as well as the arrow types: example route (orange), http / config
 (solid blue) and observation (dashed blue).
 
+## Getting started
+
+Set up a new host in this order:
+
+1. **Host prerequisites** — rootless Docker and the `traefik-proxy` network: see
+   [Setting up rootless Docker](#setting-up-rootless-docker) below.
+2. **Core stack** — follow the step-by-step tutorial in [`core/README.md`](core/README.md):
+   Infisical (secrets), configuration, deployment, Pangolin/Newt initialisation, CrowdSec and
+   the host firewall bouncer.
+3. **Other stacks** — once core is up, deploy `monitoring`, `authentik`, `backup` and
+   `homepage` the same way: fill in the stack's `.env` from its `sample.env`, create its
+   secrets in Infisical (folder `/<stack>`), then `./startstack.sh <stack> <env>`.
+
 ## Use cases
 
 The platform's reference scenarios are described as sequence diagrams in the
@@ -148,5 +161,4 @@ If the container fails to start with "permission denied" or "bind: permission de
 docker network create -d bridge --subnet=192.168.203.0/24 traefik-proxy
 ```
 
-https://infisical.com/docs/documentation/guides/local-development 
-infisical init
+**Next:** set up Infisical and deploy the core stack — see [`core/README.md`](core/README.md).
