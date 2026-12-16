@@ -17,28 +17,25 @@ services:
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/databasus/data:/databasus-data
     labels:
-      # - pangolin.public-resources.databasus.name=databasus
-      # - pangolin.public-resources.databasus.full-domain=databasus.${HOST:?Missing HOST}
-      # - pangolin.public-resources.databasus.protocol=http
-      # - pangolin.public-resources.databasus.ssl=true
-      # - pangolin.public-resources.databasus.targets[0].method=http
-      # - pangolin.public-resources.databasus.targets[0].port=4005
-      - pangolin.client-resources.databasus.name=databasus
-      - pangolin.client-resources.databasus.mode=host
-      - pangolin.client-resources.databasus.enabled=true
-      - pangolin.client-resources.databasus.destination=databasus
-      - pangolin.client-resources.databasus.tcp-ports=4005
-      - pangolin.client-resources.databasus.disable-icmp=true
-      - pangolin.client-resources.databasus.alias=databasus.jc
-      - pangolin.client-resources.databasus.roles[0]=Member
-      # Authentik login: Pangolin SSO (badger) gates the resource and auto-redirects
-      # to the Authentik OIDC identity provider registered in Pangolin.
-      # - pangolin.public-resources.databasus.auth.sso-enabled=true
-      # - pangolin.public-resources.databasus.auth.sso-roles[0]=Member
+      # -" pangolin.public-resources.databasus.name=databasus"
+      # -" pangolin.public-resources.databasus.full-domain=databasus.${HOST:?Missing HOST}"
+      # -" pangolin.public-resources.databasus.protocol=http"
+      # -" pangolin.public-resources.databasus.ssl=true"
+      # -" pangolin.public-resources.databasus.targets[0].method=http"
+      # -" pangolin.public-resources.databasus.targets[0].port=4005"
+      - "pangolin.client-resources.databasus.name=databasus"
+      - "pangolin.client-resources.databasus.mode=host"
+      - "pangolin.client-resources.databasus.enabled=true"
+      - "pangolin.client-resources.databasus.destination=databasus"
+      - "pangolin.client-resources.databasus.tcp-ports=4005-4005"
+      - "pangolin.client-resources.databasus.udp-ports="
+      - "pangolin.client-resources.databasus.disable-icmp=true"
+      - "pangolin.client-resources.databasus.alias=databasus.jc"
+      - "pangolin.client-resources.databasus.roles[0]=Member"
       - "homepage.group=Platform"
       - "homepage.name=Databasus"
       - "homepage.icon=sh-databasus"
-      - "homepage.href=https://databasus.jc/"
+      - "homepage.href=http://databasus.jc:4005/"
       - "homepage.description=Database backup management application for MySQL, PostgreSQL, and MariaDB"
 
   duplicati:
@@ -75,14 +72,15 @@ services:
       - pangolin.client-resources.duplicati.mode=host
       - pangolin.client-resources.duplicati.enabled=true
       - pangolin.client-resources.duplicati.destination=duplicati
-      - pangolin.client-resources.duplicati.tcp-ports=8200
+      - pangolin.client-resources.duplicati.tcp-ports=8200-8200
+      - pangolin.client-resources.duplicati.udp-ports=
       - pangolin.client-resources.duplicati.disable-icmp=true
       - pangolin.client-resources.duplicati.alias=duplicati.jc
       - pangolin.client-resources.duplicati.roles[0]=Member
       - "homepage.group=Platform"
       - "homepage.name=Duplicati"
       - "homepage.icon=duplicati.png"
-      - "homepage.href=https://duplicati.jc/ngclient/"
+      - "homepage.href=http://duplicati.jc:8200/ngclient/"
       - "homepage.description=Secure backup solution for managed service providers"
 
 networks:
