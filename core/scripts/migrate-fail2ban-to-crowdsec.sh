@@ -102,8 +102,8 @@ else
 fi
 
 # --- 4. Host firewall bouncer ---------------------------------------------------
-if ! dk exec "$CID" cscli allowlists inspect johncloud >/dev/null 2>&1; then
-  log "WARNING: no 'johncloud' allowlist (CROWDSEC_ALLOWLIST_IPS is empty)."
+if ! dk exec "$CID" cscli allowlists inspect proxy_allowlist >/dev/null 2>&1; then
+  log "WARNING: no 'proxy_allowlist' allowlist (CROWDSEC_ALLOWLIST_IPS is empty)."
   log "The host bouncer will drop banned IPs on EVERY port, SSH included, for 1 year."
   read -r -p "Continue without an allowlist? [y/N] " answer
   [ "$answer" = "y" ] || [ "$answer" = "Y" ] || die "aborted — set CROWDSEC_ALLOWLIST_IPS and redeploy core first"
