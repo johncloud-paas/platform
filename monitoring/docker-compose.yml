@@ -46,6 +46,11 @@ services:
       - CONFIG_DIR=/app/config
       - DATABASE_PATH=/app/data/settings.db
       - INCLUDE_CROWDSEC=true
+    networks:
+      default:
+        # DNS-valid alias (no underscore) so Pangolin accepts it as a private-resource destination.
+        aliases:
+          - crowdsec-manager
     volumes:
       - ${XDG_RUNTIME_DIR:?Missing XDG_RUNTIME_DIR}/docker.sock:/var/run/docker.sock
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/config:/app/config
@@ -71,20 +76,20 @@ services:
       # # Maintenance page in automatic mode
       # - pangolin.public-resources.crowdsec_manager.maintenance.message=The service is temporarily unavailable.
 
-      - "pangolin.client-resources.crowdsec_manager.name=crowdsec_manager"
-      - "pangolin.client-resources.crowdsec_manager.mode=host"
-      - "pangolin.client-resources.crowdsec_manager.enabled=true"
-      - "pangolin.client-resources.crowdsec_manager.destination=crowdsec_manager"
-      - "pangolin.client-resources.crowdsec_manager.tcp-ports=8080-8080"
-      - "pangolin.client-resources.crowdsec_manager.udp-ports="
-      - "pangolin.client-resources.crowdsec_manager.disable-icmp=true"
-      - "pangolin.client-resources.crowdsec_manager.alias=crowdsec_manager.corp"
-      - "pangolin.client-resources.crowdsec_manager.roles[0]=Member"
+      - "pangolin.client-resources.crowdsec-manager.name=crowdsec-manager"
+      - "pangolin.client-resources.crowdsec-manager.mode=host"
+      - "pangolin.client-resources.crowdsec-manager.enabled=true"
+      - "pangolin.client-resources.crowdsec-manager.destination=crowdsec-manager"
+      - "pangolin.client-resources.crowdsec-manager.tcp-ports=8080-8080"
+      - "pangolin.client-resources.crowdsec-manager.udp-ports="
+      - "pangolin.client-resources.crowdsec-manager.disable-icmp=true"
+      - "pangolin.client-resources.crowdsec-manager.alias=crowdsec-manager.corp"
+      - "pangolin.client-resources.crowdsec-manager.roles[0]=Member"
 
       - "homepage.group=Platform"
       - "homepage.name=Crowdsec Manager"
       - "homepage.icon=crowdsec"
-      - "homepage.href=http://crowdsec_manager.corp:8080"
+      - "homepage.href=http://crowdsec-manager.corp:8080"
       - "homepage.description=Crowdsec Manager"
 
 networks:
