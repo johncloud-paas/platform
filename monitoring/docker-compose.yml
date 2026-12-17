@@ -84,7 +84,7 @@ services:
       - "homepage.group=Platform"
       - "homepage.name=Crowdsec Manager"
       - "homepage.icon=crowdsec"
-      - "homepage.href=http://crowdsec_manager:8080.corp"
+      - "homepage.href=http://crowdsec_manager.corp:8080"
       - "homepage.description=Crowdsec Manager"
 
 networks:
