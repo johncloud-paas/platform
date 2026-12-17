@@ -108,28 +108,28 @@ services:
       - 443:443
       - 80:80
     labels:
-      # - pangolin.public-resources.traefik-dashboard.name=traefik-dashboard
-      # - pangolin.public-resources.traefik-dashboard.full-domain=traefik.${HOST:?Missing HOST}
-      # - pangolin.public-resources.traefik-dashboard.protocol=http
-      # - pangolin.public-resources.traefik-dashboard.ssl=true
-      # - pangolin.public-resources.traefik-dashboard.targets[0].method=http
-      # - pangolin.public-resources.traefik-dashboard.targets[0].port=8080
-      # - pangolin.public-resources.traefik-dashboard.auth.sso-enabled=true
-      # - pangolin.public-resources.traefik-dashboard.auth.sso-roles[0]=Member
-      - "pangolin.client-resources.traefik-dashboard.name=traefik-dashboard"
-      - "pangolin.client-resources.traefik-dashboard.mode=host"
-      - "pangolin.client-resources.traefik-dashboard.enabled=true"
-      - "pangolin.client-resources.traefik-dashboard.destination=gerbil"
-      - "pangolin.client-resources.traefik-dashboard.tcp-ports=8080"
-      - "pangolin.client-resources.traefik-dashboard.udp-ports="
-      - "pangolin.client-resources.traefik-dashboard.disable-icmp=true"
-      - "pangolin.client-resources.traefik-dashboard.alias=traefik-dashboard.corp"
-      - "pangolin.client-resources.traefik-dashboard.roles[0]=Member"
+      # - pangolin.public-resources.traefik_dashboard.name=traefik_dashboard
+      # - pangolin.public-resources.traefik_dashboard.full-domain=traefik.${HOST:?Missing HOST}
+      # - pangolin.public-resources.traefik_dashboard.protocol=http
+      # - pangolin.public-resources.traefik_dashboard.ssl=true
+      # - pangolin.public-resources.traefik_dashboard.targets[0].method=http
+      # - pangolin.public-resources.traefik_dashboard.targets[0].port=8080
+      # - pangolin.public-resources.traefik_dashboard.auth.sso-enabled=true
+      # - pangolin.public-resources.traefik_dashboard.auth.sso-roles[0]=Member
+      - "pangolin.client-resources.traefik_dashboard.name=traefik_dashboard"
+      - "pangolin.client-resources.traefik_dashboard.mode=host"
+      - "pangolin.client-resources.traefik_dashboard.enabled=true"
+      - "pangolin.client-resources.traefik_dashboard.destination=gerbil"
+      - "pangolin.client-resources.traefik_dashboard.tcp-ports=8080"
+      - "pangolin.client-resources.traefik_dashboard.udp-ports="
+      - "pangolin.client-resources.traefik_dashboard.disable-icmp=true"
+      - "pangolin.client-resources.traefik_dashboard.alias=traefik_dashboard.corp"
+      - "pangolin.client-resources.traefik_dashboard.roles[0]=Member"
 
       - "homepage.group=Platform"
       - "homepage.name=Traefik"
       - "homepage.icon=traefik.svg"
-      - "homepage.href=http://traefik-dashboard.corp:8080/dashboard/"
+      - "homepage.href=http://traefik_dashboard.corp:8080/dashboard/"
       - "homepage.description=Traefik reverse proxy"
 
   newt:
