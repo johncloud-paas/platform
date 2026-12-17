@@ -52,29 +52,39 @@ services:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/logs/app:/app/logs
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/crowdsec_manager/data:/app/data
     labels:
-      - pangolin.public-resources.crowdsec_manager.name=crowdsec_manager
-      - pangolin.public-resources.crowdsec_manager.full-domain=crowdsec.${HOST:?Missing HOST}
-      - pangolin.public-resources.crowdsec_manager.protocol=http
-      - pangolin.public-resources.crowdsec_manager.ssl=true
-      - pangolin.public-resources.crowdsec_manager.targets[0].method=http
-      - pangolin.public-resources.crowdsec_manager.targets[0].port=8080
-      - pangolin.public-resources.crowdsec_manager.auth.sso-enabled=true
-      - pangolin.public-resources.crowdsec_manager.auth.sso-roles[0]=Member
+      # - pangolin.public-resources.crowdsec_manager.name=crowdsec_manager
+      # - pangolin.public-resources.crowdsec_manager.full-domain=crowdsec.${HOST:?Missing HOST}
+      # - pangolin.public-resources.crowdsec_manager.protocol=http
+      # - pangolin.public-resources.crowdsec_manager.ssl=true
+      # - pangolin.public-resources.crowdsec_manager.targets[0].method=http
+      # - pangolin.public-resources.crowdsec_manager.targets[0].port=8080
+      # - pangolin.public-resources.crowdsec_manager.auth.sso-enabled=true
+      # - pangolin.public-resources.crowdsec_manager.auth.sso-roles[0]=Member
 
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.enabled=true
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.hostname=crowdsec_manager
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.port=8080
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.path=/api/health/stack
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.method=GET
-      - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.status=200
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.enabled=true
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.hostname=crowdsec_manager
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.port=8080
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.path=/api/health/stack
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.method=GET
+      # - pangolin.public-resources.crowdsec_manager.targets[0].healthcheck.status=200
 
-      # Maintenance page in automatic mode
-      - pangolin.public-resources.crowdsec_manager.maintenance.message=The service is temporarily unavailable.
+      # # Maintenance page in automatic mode
+      # - pangolin.public-resources.crowdsec_manager.maintenance.message=The service is temporarily unavailable.
+
+      - "pangolin.client-resources.crowdsec_manager.name=crowdsec_manager"
+      - "pangolin.client-resources.crowdsec_manager.mode=host"
+      - "pangolin.client-resources.crowdsec_manager.enabled=true"
+      - "pangolin.client-resources.crowdsec_manager.destination=crowdsec_manager"
+      - "pangolin.client-resources.crowdsec_manager.tcp-ports=8080-8080"
+      - "pangolin.client-resources.crowdsec_manager.udp-ports="
+      - "pangolin.client-resources.crowdsec_manager.disable-icmp=true"
+      - "pangolin.client-resources.crowdsec_manager.alias=crowdsec_manager.corp"
+      - "pangolin.client-resources.crowdsec_manager.roles[0]=Member"
 
       - "homepage.group=Platform"
       - "homepage.name=Crowdsec Manager"
       - "homepage.icon=crowdsec"
-      - "homepage.href=https://crowdsec.${HOST:?Missing HOST}"
+      - "homepage.href=https://crowdsec_manager.corp"
       - "homepage.description=Crowdsec Manager"
 
 networks:
