@@ -129,7 +129,7 @@ services:
       - "homepage.group=Platform"
       - "homepage.name=Traefik"
       - "homepage.icon=traefik.svg"
-      - "homepage.href=https://traefik-dashboard.corp/dashboard/"
+      - "homepage.href=https://traefik-dashboard.corp:8080/dashboard/"
       - "homepage.description=Traefik reverse proxy"
 
   newt:
@@ -280,7 +280,7 @@ services:
       - "homepage.group=Platform"
       - "homepage.name=Dockhand"
       - "homepage.icon=https://dockhand.pro/images/dockhand-logo.svg"
-      - "homepage.href=https://dockhand.corp"
+      - "homepage.href=https://dockhand.corp:3000"
       - "homepage.description=Modern Docker management for everyone"
 
 networks:
