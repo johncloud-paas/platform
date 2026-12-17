@@ -30,7 +30,7 @@ services:
       - "pangolin.client-resources.databasus.tcp-ports=4005-4005"
       - "pangolin.client-resources.databasus.udp-ports="
       - "pangolin.client-resources.databasus.disable-icmp=true"
-      - "pangolin.client-resources.databasus.alias=databasus.jc"
+      - "pangolin.client-resources.databasus.alias=databasus.corp"
       - "pangolin.client-resources.databasus.roles[0]=Member"
       - "homepage.group=Platform"
       - "homepage.name=Databasus"
@@ -75,7 +75,7 @@ services:
       - pangolin.client-resources.duplicati.tcp-ports=8200-8200
       - pangolin.client-resources.duplicati.udp-ports=
       - pangolin.client-resources.duplicati.disable-icmp=true
-      - pangolin.client-resources.duplicati.alias=duplicati.jc
+      - pangolin.client-resources.duplicati.alias=duplicati.corp
       - pangolin.client-resources.duplicati.roles[0]=Member
       - "homepage.group=Platform"
       - "homepage.name=Duplicati"
