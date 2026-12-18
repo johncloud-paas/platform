@@ -33,7 +33,6 @@ services:
       - APP_URL=https://auth.${HOST:?Missing HOST}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Missing ENCRYPTION_KEY}
       - DB_CONNECTION_STRING=postgres://pocketid:$POCKETID_DB_PASSWORD@core-db-1:5432/pocketid
-      - MAXMIND_LICENSE_KEY=${MAXMIND_LICENSE_KEY}
       - TRUST_PROXY=true
       - TRUSTED_PLATFORM=X-Real-Ip
       - GEOLITE_DB_PATH=/usr/share/GeoIP/GeoLite2-City.mmdb
