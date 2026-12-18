@@ -1,0 +1,58 @@
+name: pocketid
+
+services:
+  initial-config:
+    image: postgres:17-alpine3.23
+    restart: "no"
+    entrypoint: ["/bin/bash", "/scripts/configure.sh"]
+    environment:
+      PGHOST: core-db-1
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: ${CORE_DB_PASSWORD:?Missing CORE_DB_PASSWORD}
+      POCKETID_DB_PASSWORD: ${POCKETID_DB_PASSWORD:?Missing POCKETID_DB_PASSWORD}
+    volumes:
+      - ./scripts:/scripts:ro
+      
+  pocketid:
+    image: pocketid/pocket-id:v3 # or ghcr.io/pocket-id/pocket-id:v3
+    restart: unless-stopped
+    user: "0:0"
+    depends_on:
+      - initial-config
+    # ports:
+    #   - 1411:1411
+
+    volumes:
+      - "$JOHNCLOUD_ROOT/pocketid/data:/app/data"
+      - "$JOHNCLOUD_ROOT/pocketid/cache:/app/cache"
+    environment:
+      - APP_URL=https://auth.${HOST:?Missing HOST}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Missing ENCRYPTION_KEY}
+      - DB_CONNECTION_STRING=postgres://pocketid:$POCKETID_DB_PASSWORD@core-db-1:5432/pocketid
+    # Optional healthcheck
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+    labels:
+      - pangolin.public-resources.pocketid.name=pocketid
+      - pangolin.public-resources.pocketid.full-domain=auth.$HOST
+      - pangolin.public-resources.pocketid.protocol=http
+      - pangolin.public-resources.pocketid.ssl=true
+      - pangolin.public-resources.pocketid.targets[0].method=http
+      - pangolin.public-resources.pocketid.targets[0].port=1411
+
+      - "homepage.group=Platform"
+      - "homepage.name=Pocket ID"
+      - "homepage.icon=pocket-id"
+      - "homepage.href=https://auth.$HOST/"
+      - "homepage.description=Passkey single sign-on for all your apps"
+
+networks:
+  default:
+    external: true
+    name: ${TRAEFIK_NETWORK}
+    
