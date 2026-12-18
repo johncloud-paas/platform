@@ -27,7 +27,10 @@ experimental:
     # dynamic_config.template.yml / oidc-auth.template.yaml and referenced by
     # SSO-protected routers as `oidc-auth@file`.
     traefik-oidc-auth:
-      moduleName: "github.com/sevensolutions/traefik-oidc-auth/src"
+      # Module path, NOT the `/src` import path from the plugin's .traefik.yml —
+      # the catalog 404s on `.../src`, and one failed plugin disables ALL plugins
+      # (badger, crowdsec bouncer), breaking every router.
+      moduleName: "github.com/sevensolutions/traefik-oidc-auth"
       version: "v0.25.1"
 
 log:
