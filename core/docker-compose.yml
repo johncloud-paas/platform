@@ -47,6 +47,11 @@ services:
       # Rendered into the crowdsec bouncer middleware in dynamic_config.template.yml
       # (envsubst). Must match the crowdsec service's BOUNCER_KEY_traefik.
       CROWDSEC_BOUNCER_KEY: ${CROWDSEC_BOUNCER_KEY:?Missing CROWDSEC_BOUNCER_KEY}
+      # Rendered into the Pocket ID OIDC forward-auth middleware
+      # (oidc-auth.template.yaml, envsubst). Credentials of the OIDC client
+      # created in Pocket ID (auth.$HOST) for the `oidc-auth@file` middleware.
+      POCKETID_CLIENT_ID: ${POCKETID_CLIENT_ID:?Missing POCKETID_CLIENT_ID}
+      POCKETID_CLIENT_SECRET: ${POCKETID_CLIENT_SECRET:?Missing POCKETID_CLIENT_SECRET}
     volumes:
       - ./scripts:/scripts:ro
       - ./pangolin:/pangolin_src:ro

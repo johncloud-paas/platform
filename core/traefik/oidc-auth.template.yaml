@@ -1,0 +1,22 @@
+http:
+  middlewares:
+    # Pocket ID OIDC forward authentication (replaces the former Authentik
+    # forwardAuth). Rendered from this template by core/scripts/configure-core.sh
+    # (envsubst) into /traefik/conf.d/rules/oidc-auth.yml and referenced by
+    # SSO-protected routers as `oidc-auth@file`.
+    #
+    # Requires an OIDC client created in Pocket ID (auth.$HOST) with the callback
+    # URL https://<protected-domain>/oidc/callback; its credentials are supplied
+    # via POCKETID_CLIENT_ID / POCKETID_CLIENT_SECRET in the core stack secrets.
+    oidc-auth:
+      plugin:
+        traefik-oidc-auth:
+          Provider:
+            Url: "https://auth.${HOST}/"
+            ClientId: "${POCKETID_CLIENT_ID}"
+            ClientSecret: "${POCKETID_CLIENT_SECRET}"
+          Scopes:
+            - openid
+            - profile
+            - email
+            - groups

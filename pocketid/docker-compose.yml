@@ -18,18 +18,25 @@ services:
     image: pocketid/pocket-id:v3 # or ghcr.io/pocket-id/pocket-id:v3
     restart: unless-stopped
     user: "0:0"
+    read_only: true
+    tmpfs:
+      - /tmp
     depends_on:
       - initial-config
     # ports:
     #   - 1411:1411
-
     volumes:
-      - "$JOHNCLOUD_ROOT/pocketid/data:/app/data"
-      - "$JOHNCLOUD_ROOT/pocketid/cache:/app/cache"
+      - "${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/pocketid/data:/app/data"
+      - "${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/pocketid/cache:/app/cache"
+      - '${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/traefik/GeoLite2:/usr/share/GeoIP:ro'
     environment:
       - APP_URL=https://auth.${HOST:?Missing HOST}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Missing ENCRYPTION_KEY}
       - DB_CONNECTION_STRING=postgres://pocketid:$POCKETID_DB_PASSWORD@core-db-1:5432/pocketid
+      - MAXMIND_LICENSE_KEY=${MAXMIND_LICENSE_KEY}
+      - TRUST_PROXY=true
+      - TRUSTED_PLATFORM=X-Real-Ip
+      - GEOLITE_DB_PATH=/usr/share/GeoIP/GeoLite2-City.mmdb
     # Optional healthcheck
     healthcheck:
       test: ["CMD", "/app/pocket-id", "healthcheck"]

@@ -38,9 +38,11 @@ protected resources declared via the labels.
 
 **Other destinations.** Traefik also serves:
 
-- **Authentik** (*SSO · Identity*, `server` · `worker` · `:9000`, PostgreSQL + Redis) —
-  identity provider, wired in as a `forwardAuth` middleware (`FORWARD-AUTH`) for resources
-  protected directly by Authentik SSO.
+- **Pocket ID** (*SSO · Identity*, `pocketid` · `:1411`, PostgreSQL on `core-db`) — passkey
+  OIDC identity provider published at `auth.$HOST`. Apps federate to it directly over OIDC
+  (e.g. Homepage), and Traefik wires it in as the `oidc-auth` forward-auth middleware
+  (`FORWARD-AUTH`, the `traefik-oidc-auth` plugin) for resources protected directly by
+  Pocket ID SSO.
 - **Backup** (*DB · Files*, `databasus` · `duplicati`) — backup of databases and files.
 
 **Observability & security.** **Netdata** collects host/container metrics (→ Netdata Cloud).
@@ -65,7 +67,7 @@ Set up a new host in this order:
 2. **Core stack** — follow the step-by-step tutorial in [`core/README.md`](core/README.md):
    Infisical (secrets), configuration, deployment, Pangolin/Newt initialisation, CrowdSec and
    the host firewall bouncer.
-3. **Other stacks** — once core is up, deploy `monitoring`, `authentik`, `backup` and
+3. **Other stacks** — once core is up, deploy `monitoring`, `pocketid`, `backup` and
    `homepage` the same way: fill in the stack's `.env` from its `sample.env`, create its
    secrets in Infisical (folder `/<stack>`), then `./startstack.sh <stack> <env>`.
 
@@ -78,9 +80,9 @@ The platform's reference scenarios are described as sequence diagrams in the
   the automatic configuration of Traefik.
 - [Access an unprotected service](docs/use-cases/access-unprotected-service.md) — the path of a
   request to a public resource.
-- [Access a service protected by Authentik SSO](docs/use-cases/access-pangolin_sso-service.md) —
-  access control via the Authentik `forwardAuth` middleware.
-- [Access a service protected by Pangolin SSO](docs/use-cases/acess-authentik_sso-service.md) —
+- [Access a service protected by Pocket ID SSO](docs/use-cases/access-pocketid_sso-service.md) —
+  access control via the Pocket ID `oidc-auth` forward-auth middleware.
+- [Access a service protected by Pangolin SSO](docs/use-cases/access-pangolin_sso-service.md) —
   access control via the Pangolin `badger` middleware.
 
 ## Setting up rootless Docker

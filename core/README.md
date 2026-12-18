@@ -53,7 +53,7 @@ So `./startstack.sh core prod` reads every secret in folder **`/core`** of envir
    gitignored, keep it out of git.
 
 5. **Create one folder per stack**, named after the stack directory (`/core`, `/monitoring`,
-   `/authentik`, `/backup`, …), and add the stack's secrets to it. The keys each stack expects
+   `/pocketid`, `/backup`, …), and add the stack's secrets to it. The keys each stack expects
    are listed (without values) in its `secrets.env`. Use the web UI, or the CLI:
 
    ```bash

@@ -13,5 +13,6 @@ core/pangolin/key
 core/pangolin/traefik/
 core/traefik/dynamic_config.yml
 core/traefik/static_config.yml
+core/traefik/oidc-auth.yml
 teleport/config/teleport.yaml
 .infisical.yaml

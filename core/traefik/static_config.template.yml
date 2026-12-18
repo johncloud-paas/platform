@@ -22,6 +22,13 @@ experimental:
     bouncer:
       moduleName: "github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin"
       version: "v1.8.3"
+    # Pocket ID OIDC forward authentication (replaces the former Authentik
+    # forwardAuth). Instantiated as the `oidc-auth` middleware in
+    # dynamic_config.template.yml / oidc-auth.template.yaml and referenced by
+    # SSO-protected routers as `oidc-auth@file`.
+    traefik-oidc-auth:
+      moduleName: "github.com/sevensolutions/traefik-oidc-auth/src"
+      version: "v0.25.1"
 
 log:
   level: "INFO"
@@ -57,7 +64,7 @@ entryPoints:
         readTimeout: "30m"
     http:
       # Global CrowdSec bouncer: runs on every HTTPS request, ahead of Pangolin's
-      # per-resource badger/Authentik access control, so banned IPs are dropped and
+      # per-resource badger/Pocket ID access control, so banned IPs are dropped and
       # requests are WAF-screened before auth. Attaching it at the entrypoint covers
       # both Pangolin-pushed (HTTP provider) and file-provider routers. The ACME
       # HTTP-01 challenge rides the `web` entrypoint and is unaffected.
