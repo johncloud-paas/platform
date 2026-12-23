@@ -63,7 +63,7 @@ services:
         condition: service_healthy
 
   pangolin:
-    image: docker.io/fosrl/pangolin:ee-postgresql-1.28.0
+    image: docker.io/fosrl/pangolin:ee-postgresql-1.28
     restart: unless-stopped
     volumes:
       - ${JOHNCLOUD_ROOT:?Missing JOHNCLOUD_ROOT}/pangolin:/app/config
