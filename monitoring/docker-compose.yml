@@ -84,7 +84,7 @@ services:
       - "pangolin.client-resources.crowdsec-manager.udp-ports="
       - "pangolin.client-resources.crowdsec-manager.disable-icmp=true"
       - "pangolin.client-resources.crowdsec-manager.alias=crowdsec-manager.corp"
-      - "pangolin.client-resources.crowdsec-manager.roles[0]=Member"
+      - "pangolin.client-resources.crowdsec-manager.roles[0]=Crowdsec Manager User"
 
       - "homepage.group=Platform"
       - "homepage.name=Crowdsec Manager"

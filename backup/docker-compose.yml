@@ -32,6 +32,7 @@ services:
       - "pangolin.client-resources.databasus.disable-icmp=true"
       - "pangolin.client-resources.databasus.alias=databasus.corp"
       - "pangolin.client-resources.databasus.roles[0]=Databasus Checker"
+      - "pangolin.client-resources.databasus.roles[1]=Databasus User"
       - "homepage.group=Platform"
       - "homepage.name=Databasus"
       - "homepage.icon=sh-databasus"
@@ -76,7 +77,7 @@ services:
       - pangolin.client-resources.duplicati.udp-ports=
       - pangolin.client-resources.duplicati.disable-icmp=true
       - pangolin.client-resources.duplicati.alias=duplicati.corp
-      - pangolin.client-resources.duplicati.roles[0]=Member
+      - pangolin.client-resources.duplicati.roles[0]=Duplicati User
       - "homepage.group=Platform"
       - "homepage.name=Duplicati"
       - "homepage.icon=duplicati.png"

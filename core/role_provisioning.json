@@ -1,0 +1,21 @@
+[
+    contains(groups || `[]`, 'platform_administration') && ['Platform Admin'] || `[]`,   
+    contains(groups || `[]`, 'colnet_design_admin') && ['Colnet Design Admin'] || `[]`,   
+    contains(groups || `[]`, 'dockhand_admin') && ['Dockhand Admin'] || `[]`,   
+    contains(groups || `[]`, 'douceville_admin') && ['Douceville Admin'] || `[]`,   
+    contains(groups || `[]`, 'douceville_user') && ['Douceville User'] || `[]`,   
+    contains(groups || `[]`, 'homebox_user') && ['Homebox User'] || `[]`,   
+    contains(groups || `[]`, 'homepage_user') && ['Homepage User'] || `[]`,   
+    contains(groups || `[]`, 'pangolin_admin') && ['Admin'] || `[]`,   
+    contains(groups || `[]`, 'sftpgo_admin') && ['SFTPGo Admin'] || `[]`,   
+    contains(groups || `[]`, 'sftpgo_user') && ['SFTPGo User'] || `[]`,   
+    contains(groups || `[]`, 'stalwart_admin') && ['Stalwart Admin'] || `[]`,   
+    contains(groups || `[]`, 'stalwart_user') && ['Stalwart User'] || `[]`,   
+    contains(groups || `[]`, 'webprogress_user') && ['Webprogress User'] || `[]`,   
+    contains(groups || `[]`, 'host_sudoer') && ['Host Sudoer'] || `[]`,
+    contains(groups || `[]`, 'whoami_user') && ['Whoami User'] || `[]` ,
+    contains(groups || `[]`, 'databasus_user') && ['Databasus User'] || `[]` ,
+    contains(groups || `[]`, 'duplicati_user') && ['Duplicati User'] || `[]` ,
+    contains(groups || `[]`, 'crowdsec_manager_user') && ['Crowdsec Manager User'] || `[]` ,
+    contains(groups || `[]`, 'traefik_user') && ['Traefik User'] || `[]` 
+][]
